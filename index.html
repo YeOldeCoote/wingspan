@@ -1,0 +1,1880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wingspan Companion</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Fraunces', 'Georgia', 'serif'],
+          },
+          colors: {
+            parchment: '#FAF7F0',
+            cream: '#F3EDE0',
+            forest: {
+              DEFAULT: '#2D5A3F',
+              dark: '#1E3F2B',
+              light: '#E6EFE9',
+            },
+            slatebird: {
+              DEFAULT: '#466D7E',
+              light: '#E7F0F4',
+            },
+            ambernest: {
+              DEFAULT: '#C98332',
+              light: '#FDF3E6',
+            },
+            ink: '#242926',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FAF7F0;
+      color: #242926;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F3EDE0;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C5BFA8;
+      border-radius: 9999px;
+    }
+    .tab-active {
+      color: #2D5A3F;
+    }
+    .tab-active svg {
+      stroke-width: 2.4;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-forest/20">
+
+  <!-- Top App Header -->
+  <header class="sticky top-0 z-30 bg-parchment/95 backdrop-blur border-b border-stone-200/80 px-4 py-3">
+    <div class="max-w-4xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-forest text-white flex items-center justify-center shadow-sm">
+          <!-- Feather / Bird SVG Icon -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z" />
+            <line x1="16" y1="8" x2="2" y2="22" stroke-linecap="round" />
+            <line x1="17.5" y1="15" x2="9" y2="15" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-serif text-lg sm:text-xl font-bold text-forest-dark leading-tight">Wingspan Companion</h1>
+          <p class="text-[11px] text-stone-500 font-medium tracking-wide">FIELD LOG • TURN CLOCK • AVIAN TIME</p>
+        </div>
+      </div>
+
+      <!-- Mini Live Wingspan Pill in Header -->
+      <div id="header-wingspan-badge" class="bg-forest-light border border-forest/20 text-forest-dark px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 shadow-2xs">
+        <span class="w-2 h-2 rounded-full bg-forest animate-pulse"></span>
+        <span id="header-ws-text">Loading...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Message Banner (Replaces alert()) -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-2">
+    <div id="toast-message" class="bg-ink text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+      <span id="toast-text">Notification</span>
+    </div>
+  </div>
+
+  <!-- Main Content Viewport -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 pt-4 pb-28">
+
+    <!-- ==================== TAB 1: TIME ==================== -->
+    <section id="tab-time" class="space-y-5">
+      <!-- Live Clock Hero Card -->
+      <div class="bg-gradient-to-br from-forest to-forest-dark text-white rounded-3xl p-6 shadow-md relative overflow-hidden">
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <span class="inline-block text-[11px] font-semibold uppercase tracking-widest bg-white/15 px-2.5 py-1 rounded-full mb-2">Current Wingspan Time</span>
+            <div id="live-ws-main" class="font-serif text-3xl sm:text-4xl font-bold tracking-tight">--</div>
+            <p id="live-ws-sub" class="text-sm text-emerald-100/90 mt-1">Hour block: --</p>
+          </div>
+          <div class="bg-black/20 backdrop-blur-xs rounded-2xl px-4 py-3 border border-white/10 sm:text-right">
+            <div class="text-[11px] uppercase tracking-wider text-emerald-200/80 font-medium">Local Device Time</div>
+            <div id="live-local-time" class="text-xl sm:text-2xl font-bold tabular-nums mt-0.5">--:--:--</div>
+            <div id="live-local-date" class="text-xs text-emerald-100/80 mt-0.5">--</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two-Way Time Converter -->
+      <div class="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-xs space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-serif text-lg font-bold text-ink">Two-Way Time Converter</h2>
+          <span class="text-xs text-stone-500">Schedule match times</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Local -> Wingspan -->
+          <div class="bg-cream/60 rounded-2xl p-4 border border-stone-200/70 space-y-3">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-forest">Local Time → Wingspan Time</label>
+            <input type="time" id="conv-local-input" value="19:30" class="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-forest" />
+            <div class="bg-white rounded-xl p-3 border border-stone-200/80 flex items-center justify-between">
+              <span class="text-xs text-stone-500">Converted:</span>
+              <span id="conv-local-output" class="font-serif font-bold text-base text-forest-dark">Albatross 2 (:30)</span>
+            </div>
+          </div>
+
+          <!-- Wingspan -> Local -->
+          <div class="bg-cream/60 rounded-2xl p-4 border border-stone-200/70 space-y-3">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slatebird">Wingspan Time → Local Window</label>
+            <div class="grid grid-cols-3 gap-2">
+              <select id="conv-ws-bird" class="col-span-2 rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-slatebird">
+                <option value="Albatross">Albatross</option>
+                <option value="Buzzard">Buzzard</option>
+                <option value="Crow">Crow</option>
+                <option value="Duck">Duck</option>
+                <option value="Eagle" selected>Eagle</option>
+                <option value="Finch">Finch</option>
+                <option value="Goose">Goose</option>
+                <option value="Heron">Heron</option>
+              </select>
+              <select id="conv-ws-slot" class="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-slatebird">
+                <option value="1">1</option>
+                <option value="2" selected>2</option>
+                <option value="3">3</option>
+              </select>
+            </div>
+            <div class="bg-white rounded-xl p-3 border border-stone-200/80 flex items-center justify-between">
+              <span class="text-xs text-stone-500">Local Window:</span>
+              <span id="conv-ws-output" class="font-bold text-sm text-slatebird">7:00 AM – 7:59 AM</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full 8-Bird Reference Timetable -->
+      <div class="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-xs">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-serif text-lg font-bold text-ink">24-Hour Wingspan Timetable</h2>
+          <span class="text-xs bg-ambernest-light text-ambernest font-semibold px-2.5 py-1 rounded-full">3 Hours / Bird</span>
+        </div>
+        <div id="timetable-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: TIMER ==================== -->
+    <section id="tab-timer" class="hidden space-y-4">
+      <!-- Setup Collapsible / Bar -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-stone-200/80 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-serif text-lg font-bold text-ink">Turn Clock Setup</h2>
+          <div class="flex items-center gap-2">
+            <button id="btn-timer-reset" class="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold transition">
+              Reset Clock
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-stone-500 mb-1">Players (2–5)</label>
+            <select id="timer-player-count" class="w-full rounded-xl border border-stone-300 bg-parchment px-3 py-2 text-sm font-medium">
+              <option value="2">2 Players</option>
+              <option value="3" selected>3 Players</option>
+              <option value="4">4 Players</option>
+              <option value="5">5 Players</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-500 mb-1">Clock Mode</label>
+            <select id="timer-mode" class="w-full rounded-xl border border-stone-300 bg-parchment px-3 py-2 text-sm font-medium">
+              <option value="countup" selected>Count Up (Track Move Time)</option>
+              <option value="countdown">Countdown (Time Bank)</option>
+            </select>
+          </div>
+          <div id="countdown-minutes-wrapper" class="hidden">
+            <label class="block text-xs font-semibold text-stone-500 mb-1">Starting Minutes / Player</label>
+            <input type="number" id="timer-start-mins" value="20" min="1" max="120" class="w-full rounded-xl border border-stone-300 bg-parchment px-3 py-2 text-sm font-medium" />
+          </div>
+        </div>
+
+        <!-- Editable Player Names -->
+        <div id="timer-player-inputs" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Massive Thumb-Friendly Active Player Tap Zone -->
+      <button id="timer-tap-zone" type="button" class="w-full text-left rounded-3xl p-6 sm:p-8 shadow-md transition-all active:scale-[0.99] bg-forest text-white relative overflow-hidden select-none focus:outline-none focus:ring-4 focus:ring-forest/30">
+        <div class="flex items-center justify-between mb-2">
+          <span id="timer-status-pill" class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full">
+            Ready to Start
+          </span>
+          <span id="timer-turn-badge" class="text-xs font-semibold text-emerald-100">Turn #1</span>
+        </div>
+
+        <div class="my-3">
+          <div id="timer-active-name" class="font-serif text-3xl sm:text-4xl font-bold truncate">Player 1</div>
+          <div id="timer-active-clock" class="text-5xl sm:text-6xl font-bold tabular-nums tracking-tight mt-2">00:00.0</div>
+          <div class="text-xs sm:text-sm text-emerald-100/90 mt-2 flex items-center gap-3">
+            <span>Current move: <strong id="timer-current-move" class="tabular-nums">0.0s</strong></span>
+            <span>•</span>
+            <span>Next: <strong id="timer-next-name">Player 2</strong></span>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-xs sm:text-sm font-semibold text-emerald-50">
+          <span id="timer-tap-instruction">Tap anywhere on this card to start / end turn →</span>
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+          </svg>
+        </div>
+      </button>
+
+      <!-- Timer Action Bar -->
+      <div class="grid grid-cols-2 gap-3">
+        <button id="btn-timer-pause" type="button" class="py-3.5 px-4 rounded-2xl bg-ambernest text-white font-semibold text-sm shadow-xs hover:opacity-95 active:scale-[0.99] transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6" />
+          </svg>
+          <span id="btn-timer-pause-label">Pause</span>
+        </button>
+        <button id="btn-timer-undo" type="button" class="py-3.5 px-4 rounded-2xl bg-white border border-stone-300 text-stone-700 font-semibold text-sm shadow-xs hover:bg-stone-50 active:scale-[0.99] transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+          </svg>
+          <span>Undo Last Turn</span>
+        </button>
+      </div>
+
+      <!-- Per-Player Time Breakdown -->
+      <div class="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-xs">
+        <h3 class="font-serif text-base font-bold text-ink mb-3">Player Pace Summary</h3>
+        <div id="timer-player-stats" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Scrollable Move History Log -->
+      <div class="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-xs">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-serif text-base font-bold text-ink">Move History Log</h3>
+          <span id="timer-total-moves-badge" class="text-xs font-semibold text-stone-500">0 moves</span>
+        </div>
+        <div id="timer-move-history" class="max-h-56 overflow-y-auto divide-y divide-stone-100 text-sm">
+          <p class="text-xs text-stone-400 py-4 text-center">No turns completed yet. Tap the green card above to begin!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: MATCHES ==================== -->
+    <section id="tab-matches" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-serif text-xl font-bold text-ink">Match Repository</h2>
+          <p class="text-xs text-stone-500">Screenshots, bird engines, cached food &amp; scores</p>
+        </div>
+        <button id="btn-open-match-modal" type="button" class="bg-forest hover:bg-forest-dark text-white font-semibold text-sm px-4 py-2.5 rounded-2xl shadow-sm flex items-center gap-1.5 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span>Log New Match</span>
+        </button>
+      </div>
+
+      <!-- Match List Container -->
+      <div id="matches-list" class="space-y-3">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: ANALYTICS & EXPORT ==================== -->
+    <section id="tab-analytics" class="hidden space-y-5">
+      <!-- Export Banner -->
+      <div class="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="font-serif text-lg font-bold text-ink">Spreadsheet Export</h2>
+          <p class="text-xs text-stone-500 mt-0.5">Download clean CSV files formatted for Excel or Google Sheets.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-export-matches-csv" type="button" class="bg-forest hover:bg-forest-dark text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-2xs transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Export Matches CSV</span>
+          </button>
+          <button id="btn-export-birds-csv" type="button" class="bg-slatebird hover:opacity-95 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-2xs transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Export Birds Detail CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary Stat Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-2xs">
+          <div class="text-xs font-medium text-stone-500">Games Logged</div>
+          <div id="stat-total-games" class="font-serif text-2xl sm:text-3xl font-bold text-ink mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-2xs">
+          <div class="text-xs font-medium text-stone-500">Primary Player Win Rate</div>
+          <div id="stat-win-rate" class="font-serif text-2xl sm:text-3xl font-bold text-forest mt-1">0%</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-2xs">
+          <div class="text-xs font-medium text-stone-500">Avg Total Score</div>
+          <div id="stat-avg-score" class="font-serif text-2xl sm:text-3xl font-bold text-slatebird mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-2xs">
+          <div class="text-xs font-medium text-stone-500">Highest Score</div>
+          <div id="stat-high-score" class="font-serif text-2xl sm:text-3xl font-bold text-ambernest mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- Average Points per Category Progress Bars -->
+      <div class="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-xs space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-serif text-base font-bold text-ink">Average Score Breakdown by Category</h3>
+          <span class="text-xs text-stone-400">Across all player boards</span>
+        </div>
+        <div id="analytics-category-bars" class="space-y-3 pt-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Top Performing Birds Table -->
+      <div class="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-xs">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-serif text-base font-bold text-ink">Top Performing Birds</h3>
+          <span class="text-xs text-stone-500">Ranked by total points contributed</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-stone-200 text-stone-500 font-semibold">
+                <th class="py-2.5 pr-3">Bird Name</th>
+                <th class="py-2.5 px-2">Habitat</th>
+                <th class="py-2.5 px-2 text-right">Base</th>
+                <th class="py-2.5 px-2 text-right">Eggs</th>
+                <th class="py-2.5 px-2 text-right">Cached</th>
+                <th class="py-2.5 px-2 text-right">Tucks</th>
+                <th class="py-2.5 pl-2 text-right text-forest">Total Pts</th>
+              </tr>
+            </thead>
+            <tbody id="analytics-top-birds" class="divide-y divide-stone-100">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Mobile-Friendly Navigation Bar -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-stone-200 px-2 py-1.5 shadow-lg">
+    <div class="max-w-lg mx-auto grid grid-cols-4 gap-1">
+      <button type="button" data-tab="time" class="nav-btn tab-active flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 3" />
+        </svg>
+        <span class="text-[11px] font-semibold">Time</span>
+      </button>
+
+      <button type="button" data-tab="timer" class="nav-btn text-stone-500 hover:text-ink flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <path stroke-linecap="round" d="M9 2h6" />
+        </svg>
+        <span class="text-[11px] font-semibold">Timer</span>
+      </button>
+
+      <button type="button" data-tab="matches" class="nav-btn text-stone-500 hover:text-ink flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <span class="text-[11px] font-semibold">Matches</span>
+      </button>
+
+      <button type="button" data-tab="analytics" class="nav-btn text-stone-500 hover:text-ink flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+        <span class="text-[11px] font-semibold">Analytics</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL: LOG NEW MATCH ==================== -->
+  <div id="match-modal" class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
+    <div class="bg-parchment max-w-3xl mx-auto rounded-3xl shadow-2xl border border-stone-200 overflow-hidden my-4">
+      <!-- Modal Header -->
+      <div class="bg-white px-5 py-4 border-b border-stone-200 flex items-center justify-between sticky top-0 z-10">
+        <h3 class="font-serif text-lg sm:text-xl font-bold text-ink">Log Wingspan Match</h3>
+        <button type="button" id="btn-close-match-modal" class="p-2 rounded-xl hover:bg-stone-100 text-stone-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="match-form" class="p-5 space-y-6">
+        <!-- 1. Match Info & Expansions -->
+        <div class="bg-white rounded-2xl p-4 border border-stone-200/80 space-y-4">
+          <h4 class="font-serif font-bold text-base text-forest">1. Match Details &amp; Expansions</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Match Date</label>
+              <input type="date" id="form-match-date" required class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm bg-parchment" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Winner Name</label>
+              <input type="text" id="form-match-winner" placeholder="Auto-detected or enter name" class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm bg-parchment" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1.5">Expansions Used</label>
+            <div class="flex flex-wrap gap-2" id="form-expansions">
+              <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-stone-300 bg-parchment text-xs font-semibold">
+                <input type="checkbox" value="Base" checked class="accent-forest" /> Base
+              </label>
+              <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-stone-300 bg-parchment text-xs font-semibold">
+                <input type="checkbox" value="European" checked class="accent-forest" /> European
+              </label>
+              <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-stone-300 bg-parchment text-xs font-semibold">
+                <input type="checkbox" value="Oceania" checked class="accent-forest" /> Oceania
+              </label>
+              <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-stone-300 bg-parchment text-xs font-semibold">
+                <input type="checkbox" value="Asia" class="accent-forest" /> Asia
+              </label>
+              <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-stone-300 bg-parchment text-xs font-semibold">
+                <input type="checkbox" value="Americas" class="accent-forest" /> Americas
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Screenshot Repository -->
+        <div class="bg-white rounded-2xl p-4 border border-stone-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-serif font-bold text-base text-forest">2. Game Screenshots</h4>
+            <label class="cursor-pointer bg-slatebird-light hover:bg-slatebird/20 text-slatebird font-semibold text-xs px-3 py-1.5 rounded-xl transition">
+              + Upload Images
+              <input type="file" id="form-screenshots-input" accept="image/*" multiple class="hidden" />
+            </label>
+          </div>
+          <p class="text-xs text-stone-500">Attach player boards and final scoreboard screenshots for reference.</p>
+          <div id="form-screenshots-preview" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <!-- Thumbnails render here -->
+          </div>
+        </div>
+
+        <!-- 3. Final Scoreboard & Category Breakdown -->
+        <div class="bg-white rounded-2xl p-4 border border-stone-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-serif font-bold text-base text-forest">3. Scoreboard Breakdown</h4>
+            <button type="button" id="btn-add-score-player" class="text-xs font-semibold bg-forest-light text-forest px-3 py-1.5 rounded-xl hover:bg-forest/20">
+              + Add Player
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse min-w-[620px]">
+              <thead>
+                <tr class="text-stone-500 border-b border-stone-200">
+                  <th class="py-2 text-left">Player</th>
+                  <th class="py-2 text-center">Birds</th>
+                  <th class="py-2 text-center">Bonus</th>
+                  <th class="py-2 text-center">Goals</th>
+                  <th class="py-2 text-center">Eggs</th>
+                  <th class="py-2 text-center">Cached</th>
+                  <th class="py-2 text-center">Tucked</th>
+                  <th class="py-2 text-center">Nectar</th>
+                  <th class="py-2 text-right font-bold text-forest">Total</th>
+                  <th class="py-2"></th>
+                </tr>
+              </thead>
+              <tbody id="form-scores-tbody" class="divide-y divide-stone-100">
+                <!-- Score rows injected here -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 4. Bonus Cards Tracker -->
+        <div class="bg-white rounded-2xl p-4 border border-stone-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-serif font-bold text-base text-forest">4. Bonus Cards Scored</h4>
+            <button type="button" id="btn-add-bonus-card" class="text-xs font-semibold bg-ambernest-light text-ambernest px-3 py-1.5 rounded-xl hover:bg-ambernest/20">
+              + Add Bonus Card
+            </button>
+          </div>
+          <div id="form-bonus-list" class="space-y-2">
+            <!-- Bonus card rows injected here -->
+          </div>
+        </div>
+
+        <!-- 5. Detailed Birds Played Tracker -->
+        <div class="bg-white rounded-2xl p-4 border border-stone-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h4 class="font-serif font-bold text-base text-forest">5. Birds Played &amp; Cached Food</h4>
+              <p class="text-[11px] text-stone-500">Track individual bird points, eggs, tucks, and cached food tokens</p>
+            </div>
+            <button type="button" id="btn-add-bird-row" class="text-xs font-semibold bg-forest-light text-forest px-3 py-1.5 rounded-xl hover:bg-forest/20">
+              + Add Bird
+            </button>
+          </div>
+          <div id="form-birds-list" class="space-y-3">
+            <!-- Bird cards injected here -->
+          </div>
+        </div>
+
+        <!-- Submit Footer -->
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" id="btn-cancel-match-modal" class="px-4 py-2.5 rounded-xl border border-stone-300 text-stone-700 text-sm font-semibold hover:bg-stone-100">
+            Cancel
+          </button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-forest hover:bg-forest-dark text-white text-sm font-semibold shadow-sm">
+            Save Match Log
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MATCH DETAIL & LIGHTBOX ==================== -->
+  <div id="detail-modal" class="fixed inset-0 z-40 hidden bg-black/55 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
+    <div class="bg-parchment max-w-3xl mx-auto rounded-3xl shadow-2xl border border-stone-200 overflow-hidden my-4">
+      <div class="bg-white px-5 py-4 border-b border-stone-200 flex items-center justify-between sticky top-0 z-10">
+        <h3 id="detail-modal-title" class="font-serif text-lg sm:text-xl font-bold text-ink">Match Breakdown</h3>
+        <button type="button" id="btn-close-detail-modal" class="p-2 rounded-xl hover:bg-stone-100 text-stone-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="detail-modal-body" class="p-5 space-y-5">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Image Lightbox -->
+  <div id="lightbox-modal" class="fixed inset-0 z-50 hidden bg-black/90 flex flex-col items-center justify-center p-4">
+    <button type="button" id="btn-close-lightbox" class="absolute top-4 right-4 bg-white/15 hover:bg-white/25 text-white p-2.5 rounded-full">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+    <img id="lightbox-img" src="" alt="Screenshot preview" class="max-h-[82vh] max-w-full rounded-2xl shadow-2xl object-contain" />
+    <p id="lightbox-caption" class="text-white/80 text-xs mt-3 font-medium"></p>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. WINGSPAN TIME SCHEDULE & CONVERSION LOGIC
+     *************************************************************************/
+    const WINGSPAN_SCHEDULE = [
+      { bird: 'Albatross', hours: [18, 19, 20], labels: ['6:00 PM', '7:00 PM', '8:00 PM'] },
+      { bird: 'Buzzard',   hours: [21, 22, 23], labels: ['9:00 PM', '10:00 PM', '11:00 PM'] },
+      { bird: 'Crow',      hours: [0, 1, 2],    labels: ['12:00 AM', '1:00 AM', '2:00 AM'] },
+      { bird: 'Duck',      hours: [3, 4, 5],    labels: ['3:00 AM', '4:00 AM', '5:00 AM'] },
+      { bird: 'Eagle',     hours: [6, 7, 8],    labels: ['6:00 AM', '7:00 AM', '8:00 AM'] },
+      { bird: 'Finch',     hours: [9, 10, 11],  labels: ['9:00 AM', '10:00 AM', '11:00 AM'] },
+      { bird: 'Goose',     hours: [12, 13, 14], labels: ['12:00 PM', '1:00 PM', '2:00 PM'] },
+      { bird: 'Heron',     hours: [15, 16, 17], labels: ['3:00 PM', '4:00 PM', '5:00 PM'] },
+    ];
+
+    function getWingspanTimeFromHoursMinutes(hour24, minute) {
+      const entry = WINGSPAN_SCHEDULE.find(item => item.hours.includes(hour24));
+      const slotIndex = entry.hours.indexOf(hour24);
+      const slotNum = slotIndex + 1;
+      const minStr = String(minute).padStart(2, '0');
+      const startLabel = entry.labels[slotIndex];
+      const endLabel = startLabel.replace(':00', ':59');
+      return {
+        bird: entry.bird,
+        slot: slotNum,
+        minute: minStr,
+        formatted: `${entry.bird} ${slotNum} (:${minStr})`,
+        shortFormatted: `${entry.bird} ${slotNum} :${minStr}`,
+        windowText: `${startLabel} – ${endLabel}`
+      };
+    }
+
+    function updateLiveClocks() {
+      const now = new Date();
+      const ws = getWingspanTimeFromHoursMinutes(now.getHours(), now.getMinutes());
+
+      document.getElementById('live-ws-main').textContent = ws.formatted;
+      document.getElementById('live-ws-sub').textContent = `Current hour window: ${ws.windowText}`;
+      document.getElementById('header-ws-text').textContent = ws.shortFormatted;
+
+      document.getElementById('live-local-time').textContent = now.toLocaleTimeString([], {
+        hour: 'numeric',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+      document.getElementById('live-local-date').textContent = now.toLocaleDateString([], {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric'
+      });
+    }
+
+    function renderTimetable() {
+      const container = document.getElementById('timetable-grid');
+      const currentHour = new Date().getHours();
+
+      container.innerHTML = WINGSPAN_SCHEDULE.map(item => {
+        const isCurrentBlock = item.hours.includes(currentHour);
+        return `
+          <div class="rounded-2xl p-3.5 border ${isCurrentBlock ? 'bg-forest-light/70 border-forest/40' : 'bg-parchment/70 border-stone-200/80'} flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="font-serif font-bold text-base ${isCurrentBlock ? 'text-forest-dark' : 'text-ink'}">${item.bird}</span>
+              ${isCurrentBlock ? '<span class="text-[10px] font-bold uppercase tracking-wider bg-forest text-white px-2 py-0.5 rounded-full">Now</span>' : ''}
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-xs">
+              ${item.labels.map((lbl, idx) => {
+                const isExactHour = item.hours[idx] === currentHour;
+                return `
+                  <div class="rounded-lg px-2 py-1.5 text-center ${isExactHour ? 'bg-forest text-white font-semibold' : 'bg-white text-stone-600 border border-stone-200/60'}">
+                    <span class="font-bold">${idx + 1}:</span> ${lbl}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setupTimeConverters() {
+      const localInput = document.getElementById('conv-local-input');
+      const localOutput = document.getElementById('conv-local-output');
+      const wsBirdSelect = document.getElementById('conv-ws-bird');
+      const wsSlotSelect = document.getElementById('conv-ws-slot');
+      const wsOutput = document.getElementById('conv-ws-output');
+
+      function recalcLocalToWs() {
+        if (!localInput.value) return;
+        const [h, m] = localInput.value.split(':').map(Number);
+        const res = getWingspanTimeFromHoursMinutes(h, m);
+        localOutput.textContent = res.formatted;
+      }
+
+      function recalcWsToLocal() {
+        const birdObj = WINGSPAN_SCHEDULE.find(b => b.bird === wsBirdSelect.value);
+        const idx = Number(wsSlotSelect.value) - 1;
+        const start = birdObj.labels[idx];
+        const end = start.replace(':00', ':59');
+        wsOutput.textContent = `${start} – ${end}`;
+      }
+
+      localInput.addEventListener('input', recalcLocalToWs);
+      wsBirdSelect.addEventListener('change', recalcWsToLocal);
+      wsSlotSelect.addEventListener('change', recalcWsToLocal);
+
+      recalcLocalToWs();
+      recalcWsToLocal();
+    }
+
+    /*************************************************************************
+     * 2. MULTI-PLAYER CHESS CLOCK (TURN TIMER)
+     *************************************************************************/
+    const TIMER_STORAGE_KEY = 'wingspan_companion_timer_v1';
+
+    let timerState = {
+      playerCount: 3,
+      mode: 'countup', // 'countup' | 'countdown'
+      startMinutes: 20,
+      players: [
+        { name: 'You', elapsedMs: 0, turns: 0 },
+        { name: 'Sam', elapsedMs: 0, turns: 0 },
+        { name: 'Maya', elapsedMs: 0, turns: 0 },
+        { name: 'Alex', elapsedMs: 0, turns: 0 },
+        { name: 'Jordan', elapsedMs: 0, turns: 0 },
+      ],
+      activeIndex: 0,
+      isRunning: false,
+      lastTickTimestamp: null,
+      currentMoveMs: 0,
+      moveHistory: [] // { playerIndex, playerName, turnNumber, durationMs }
+    };
+
+    function loadTimerState() {
+      try {
+        const saved = localStorage.getItem(TIMER_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          timerState = { ...timerState, ...parsed, isRunning: false, lastTickTimestamp: null };
+        }
+      } catch (e) {
+        console.warn('Could not load timer state', e);
+      }
+    }
+
+    function saveTimerState() {
+      try {
+        localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify({
+          playerCount: timerState.playerCount,
+          mode: timerState.mode,
+          startMinutes: timerState.startMinutes,
+          players: timerState.players,
+          activeIndex: timerState.activeIndex,
+          currentMoveMs: timerState.currentMoveMs,
+          moveHistory: timerState.moveHistory
+        }));
+      } catch (e) {
+        console.warn('Could not save timer state', e);
+      }
+    }
+
+    function formatDurationClock(ms, includeTenths = true) {
+      const isNegative = ms < 0;
+      const absMs = Math.abs(ms);
+      const totalSeconds = Math.floor(absMs / 1000);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      const tenths = Math.floor((absMs % 1000) / 100);
+      const base = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+      return `${isNegative ? '-' : ''}${includeTenths ? `${base}.${tenths}` : base}`;
+    }
+
+    function formatShortSeconds(ms) {
+      const sec = ms / 1000;
+      if (sec < 60) return `${sec.toFixed(1)}s`;
+      const m = Math.floor(sec / 60);
+      const s = Math.round(sec % 60);
+      return `${m}m ${s}s`;
+    }
+
+    function renderTimerSetupInputs() {
+      const container = document.getElementById('timer-player-inputs');
+      const count = timerState.playerCount;
+      container.innerHTML = '';
+
+      for (let i = 0; i < count; i++) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = timerState.players[i].name;
+        input.placeholder = `Player ${i + 1}`;
+        input.className = 'rounded-xl border border-stone-300 bg-parchment px-3 py-2 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-forest';
+        input.addEventListener('input', (e) => {
+          timerState.players[i].name = e.target.value || `Player ${i + 1}`;
+          saveTimerState();
+          renderTimerDisplay();
+        });
+        container.appendChild(input);
+      }
+
+      document.getElementById('timer-player-count').value = String(count);
+      document.getElementById('timer-mode').value = timerState.mode;
+      document.getElementById('timer-start-mins').value = String(timerState.startMinutes);
+      document.getElementById('countdown-minutes-wrapper').classList.toggle('hidden', timerState.mode !== 'countdown');
+    }
+
+    function renderTimerDisplay() {
+      const count = timerState.playerCount;
+      const activeIdx = timerState.activeIndex % count;
+      const nextIdx = (activeIdx + 1) % count;
+      const activePlayer = timerState.players[activeIdx];
+      const nextPlayer = timerState.players[nextIdx];
+
+      const bankMs = timerState.startMinutes * 60 * 1000;
+      const displayMs = timerState.mode === 'countup'
+        ? activePlayer.elapsedMs
+        : (bankMs - activePlayer.elapsedMs);
+
+      const tapZone = document.getElementById('timer-tap-zone');
+      const statusPill = document.getElementById('timer-status-pill');
+
+      if (timerState.isRunning) {
+        tapZone.classList.remove('bg-slatebird', 'bg-stone-700');
+        tapZone.classList.add('bg-forest');
+        statusPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-300 animate-ping"></span> Active Turn';
+        document.getElementById('timer-tap-instruction').textContent = `Tap anywhere to finish ${activePlayer.name}'s turn →`;
+      } else if (timerState.moveHistory.length > 0 || activePlayer.elapsedMs > 0) {
+        tapZone.classList.remove('bg-forest');
+        tapZone.classList.add('bg-slatebird');
+        statusPill.textContent = 'Paused';
+        document.getElementById('timer-tap-instruction').textContent = 'Tap anywhere to resume turn →';
+      } else {
+        tapZone.classList.remove('bg-slatebird');
+        tapZone.classList.add('bg-forest');
+        statusPill.textContent = 'Ready to Start';
+        document.getElementById('timer-tap-instruction').textContent = `Tap anywhere to start ${activePlayer.name}'s clock →`;
+      }
+
+      document.getElementById('timer-active-name').textContent = activePlayer.name;
+      document.getElementById('timer-active-clock').textContent = formatDurationClock(displayMs, true);
+      document.getElementById('timer-current-move').textContent = formatShortSeconds(timerState.currentMoveMs);
+      document.getElementById('timer-next-name').textContent = nextPlayer.name;
+      document.getElementById('timer-turn-badge').textContent = `Turn #${activePlayer.turns + 1}`;
+      document.getElementById('btn-timer-pause-label').textContent = timerState.isRunning ? 'Pause' : 'Resume';
+
+      // Render Player Pace Cards
+      const statsContainer = document.getElementById('timer-player-stats');
+      statsContainer.innerHTML = timerState.players.slice(0, count).map((p, idx) => {
+        const isCurrent = idx === activeIdx;
+        const pDisplayMs = timerState.mode === 'countup' ? p.elapsedMs : (bankMs - p.elapsedMs);
+        const avgMs = p.turns > 0 ? p.elapsedMs / p.turns : 0;
+        return `
+          <div class="rounded-2xl p-3 border ${isCurrent ? 'bg-forest-light/70 border-forest/40' : 'bg-parchment/70 border-stone-200/80'}">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sm text-ink truncate">${p.name}</span>
+              <span class="font-mono text-sm font-bold ${isCurrent ? 'text-forest-dark' : 'text-stone-700'}">${formatDurationClock(pDisplayMs, false)}</span>
+            </div>
+            <div class="text-[11px] text-stone-500 mt-1 flex items-center justify-between">
+              <span>${p.turns} turn${p.turns === 1 ? '' : 's'}</span>
+              <span>Avg: ${p.turns > 0 ? formatShortSeconds(avgMs) : '—'}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Render Move History
+      const historyContainer = document.getElementById('timer-move-history');
+      document.getElementById('timer-total-moves-badge').textContent = `${timerState.moveHistory.length} move${timerState.moveHistory.length === 1 ? '' : 's'}`;
+
+      if (timerState.moveHistory.length === 0) {
+        historyContainer.innerHTML = '<p class="text-xs text-stone-400 py-4 text-center">No turns completed yet. Tap the green card above to begin!</p>';
+      } else {
+        historyContainer.innerHTML = [...timerState.moveHistory].reverse().map(m => `
+          <div class="py-2 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-bold bg-cream text-stone-600 px-2 py-0.5 rounded-md">T${m.turnNumber}</span>
+              <span class="font-semibold text-ink">${m.playerName}</span>
+            </div>
+            <span class="font-mono text-xs font-semibold text-forest">${formatShortSeconds(m.durationMs)}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function tickTimer() {
+      if (!timerState.isRunning || !timerState.lastTickTimestamp) return;
+      const now = performance.now();
+      const delta = now - timerState.lastTickTimestamp;
+      timerState.lastTickTimestamp = now;
+
+      const idx = timerState.activeIndex % timerState.playerCount;
+      timerState.players[idx].elapsedMs += delta;
+      timerState.currentMoveMs += delta;
+
+      renderTimerDisplay();
+    }
+
+    function setupTimerEvents() {
+      const tapZone = document.getElementById('timer-tap-zone');
+      const pauseBtn = document.getElementById('btn-timer-pause');
+      const undoBtn = document.getElementById('btn-timer-undo');
+      const resetBtn = document.getElementById('btn-timer-reset');
+      const countSelect = document.getElementById('timer-player-count');
+      const modeSelect = document.getElementById('timer-mode');
+      const minsInput = document.getElementById('timer-start-mins');
+
+      tapZone.addEventListener('click', () => {
+        const count = timerState.playerCount;
+        const idx = timerState.activeIndex % count;
+
+        if (!timerState.isRunning) {
+          // Start or Resume
+          timerState.isRunning = true;
+          timerState.lastTickTimestamp = performance.now();
+          renderTimerDisplay();
+          return;
+        }
+
+        // Complete current move and pass to next player
+        tickTimer();
+        const player = timerState.players[idx];
+        player.turns += 1;
+
+        timerState.moveHistory.push({
+          playerIndex: idx,
+          playerName: player.name,
+          turnNumber: player.turns,
+          durationMs: timerState.currentMoveMs
+        });
+
+        timerState.currentMoveMs = 0;
+        timerState.activeIndex = (idx + 1) % count;
+        timerState.lastTickTimestamp = performance.now();
+        saveTimerState();
+        renderTimerDisplay();
+      });
+
+      pauseBtn.addEventListener('click', () => {
+        if (timerState.isRunning) {
+          tickTimer();
+          timerState.isRunning = false;
+          timerState.lastTickTimestamp = null;
+          saveTimerState();
+        } else {
+          timerState.isRunning = true;
+          timerState.lastTickTimestamp = performance.now();
+        }
+        renderTimerDisplay();
+      });
+
+      undoBtn.addEventListener('click', () => {
+        if (timerState.moveHistory.length === 0) {
+          showToast('No completed turn to undo.');
+          return;
+        }
+        const lastMove = timerState.moveHistory.pop();
+        const prevPlayer = timerState.players[lastMove.playerIndex];
+        prevPlayer.turns = Math.max(0, prevPlayer.turns - 1);
+        timerState.activeIndex = lastMove.playerIndex;
+        timerState.currentMoveMs += lastMove.durationMs;
+        if (timerState.isRunning) {
+          timerState.lastTickTimestamp = performance.now();
+        }
+        saveTimerState();
+        renderTimerDisplay();
+        showToast(`Undid ${lastMove.playerName}'s Turn #${lastMove.turnNumber}`);
+      });
+
+      resetBtn.addEventListener('click', () => {
+        timerState.isRunning = false;
+        timerState.lastTickTimestamp = null;
+        timerState.activeIndex = 0;
+        timerState.currentMoveMs = 0;
+        timerState.moveHistory = [];
+        timerState.players.forEach(p => {
+          p.elapsedMs = 0;
+          p.turns = 0;
+        });
+        saveTimerState();
+        renderTimerDisplay();
+        showToast('Turn clock reset.');
+      });
+
+      countSelect.addEventListener('change', (e) => {
+        timerState.playerCount = Number(e.target.value);
+        timerState.activeIndex = 0;
+        saveTimerState();
+        renderTimerSetupInputs();
+        renderTimerDisplay();
+      });
+
+      modeSelect.addEventListener('change', (e) => {
+        timerState.mode = e.target.value;
+        saveTimerState();
+        renderTimerSetupInputs();
+        renderTimerDisplay();
+      });
+
+      minsInput.addEventListener('input', (e) => {
+        timerState.startMinutes = Math.max(1, Number(e.target.value) || 20);
+        saveTimerState();
+        renderTimerDisplay();
+      });
+    }
+
+    /*************************************************************************
+     * 3. MATCHES REPOSITORY, SAMPLE DATA & SCREENSHOTS
+     *************************************************************************/
+    const MATCHES_STORAGE_KEY = 'wingspan_companion_matches_v1';
+
+    function createPlaceholderBoardSvg(title, subtitle, accentHex) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+        <rect width="640" height="360" fill="#F3EDE0"/>
+        <rect x="20" y="20" width="600" height="320" rx="18" fill="#FAF7F0" stroke="${accentHex}" stroke-width="3"/>
+        <text x="44" y="68" font-family="Georgia, serif" font-size="24" font-weight="bold" fill="#242926">${title}</text>
+        <text x="44" y="96" font-family="sans-serif" font-size="14" fill="#57534E">${subtitle}</text>
+        <rect x="44" y="120" width="552" height="54" rx="10" fill="#E6EFE9"/>
+        <text x="60" y="152" font-family="sans-serif" font-size="14" font-weight="bold" fill="#2D5A3F">FOREST: Wood Duck • Pileated Woodpecker • Eastern Bluebird</text>
+        <rect x="44" y="186" width="552" height="54" rx="10" fill="#FDF3E6"/>
+        <text x="60" y="218" font-family="sans-serif" font-size="14" font-weight="bold" fill="#C98332">GRASSLAND: Common Raven • Killdeer • Savannah Sparrow</text>
+        <rect x="44" y="252" width="552" height="54" rx="10" fill="#E7F0F4"/>
+        <text x="60" y="284" font-family="sans-serif" font-size="14" font-weight="bold" fill="#466D7E">WETLAND: Mute Swan • Sandhill Crane • Canada Goose</text>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    const SAMPLE_MATCHES = [
+      {
+        id: 'match-sample-1',
+        date: '2026-11-24',
+        expansions: ['Base', 'European', 'Oceania'],
+        winner: 'You',
+        screenshots: [
+          {
+            name: 'wetland-tuck-engine.png',
+            dataUrl: createPlaceholderBoardSvg('Final Board — You (98 pts)', 'Wetland Tuck & Egg Engine • Oceania Board', '#2D5A3F')
+          }
+        ],
+        scores: [
+          { player: 'You', birds: 41, bonus: 11, goals: 14, eggs: 12, cached: 5, tucked: 11, nectar: 4, total: 98 },
+          { player: 'Sam', birds: 38, bonus: 7, goals: 12, eggs: 10, cached: 8, tucked: 4, nectar: 5, total: 84 },
+          { player: 'Maya', birds: 35, bonus: 9, goals: 10, eggs: 9, cached: 4, tucked: 6, nectar: 6, total: 79 }
+        ],
+        bonusCards: [
+          { name: 'Wetland Scientist', points: 7 },
+          { name: 'Oologist', points: 4 }
+        ],
+        birdsPlayed: [
+          {
+            name: 'Mute Swan',
+            habitat: 'Wetland',
+            basePoints: 9,
+            eggs: 3,
+            tucks: 6,
+            cached: { invertebrate: 0, seed: 0, fruit: 0, fish: 0, rodent: 0, nectar: 0 }
+          },
+          {
+            name: 'Common Raven',
+            habitat: 'Grassland',
+            basePoints: 5,
+            eggs: 2,
+            tucks: 0,
+            cached: { invertebrate: 0, seed: 0, fruit: 0, fish: 0, rodent: 0, nectar: 0 }
+          },
+          {
+            name: 'Wood Duck',
+            habitat: 'Forest',
+            basePoints: 4,
+            eggs: 3,
+            tucks: 2,
+            cached: { invertebrate: 0, seed: 0, fruit: 0, fish: 0, rodent: 0, nectar: 0 }
+          },
+          {
+            name: 'Black-Chinned Hummingbird',
+            habitat: 'Forest',
+            basePoints: 4,
+            eggs: 2,
+            tucks: 0,
+            cached: { invertebrate: 0, seed: 0, fruit: 0, fish: 0, rodent: 0, nectar: 3 }
+          },
+          {
+            name: 'Sandhill Crane',
+            habitat: 'Wetland',
+            basePoints: 5,
+            eggs: 2,
+            tucks: 3,
+            cached: { invertebrate: 0, seed: 2, fruit: 0, fish: 0, rodent: 0, nectar: 0 }
+          }
+        ]
+      },
+      {
+        id: 'match-sample-2',
+        date: '2026-11-18',
+        expansions: ['Base', 'European'],
+        winner: 'Sam',
+        screenshots: [
+          {
+            name: 'forest-cache-board.png',
+            dataUrl: createPlaceholderBoardSvg('Final Scoreboard — Sam (91 pts) vs You (87 pts)', 'Forest Predator & Seed Cache Match', '#466D7E')
+          }
+        ],
+        scores: [
+          { player: 'Sam', birds: 44, bonus: 10, goals: 15, eggs: 9, cached: 9, tucked: 4, nectar: 0, total: 91 },
+          { player: 'You', birds: 39, bonus: 8, goals: 13, eggs: 11, cached: 10, tucked: 6, nectar: 0, total: 87 }
+        ],
+        bonusCards: [
+          { name: 'Forester', points: 8 }
+        ],
+        birdsPlayed: [
+          {
+            name: 'Red-Tailed Hawk',
+            habitat: 'Forest',
+            basePoints: 5,
+            eggs: 2,
+            tucks: 3,
+            cached: { invertebrate: 0, seed: 0, fruit: 0, fish: 0, rodent: 4, nectar: 0 }
+          },
+          {
+            name: 'Black-Capped Chickadee',
+            habitat: 'Forest',
+            basePoints: 2,
+            eggs: 3,
+            tucks: 0,
+            cached: { invertebrate: 2, seed: 4, fruit: 0, fish: 0, rodent: 0, nectar: 0 }
+          },
+          {
+            name: 'Canada Goose',
+            habitat: 'Wetland',
+            basePoints: 3,
+            eggs: 2,
+            tucks: 3,
+            cached: { invertebrate: 0, seed: 0, fruit: 0, fish: 0, rodent: 0, nectar: 0 }
+          }
+        ]
+      }
+    ];
+
+    let matchesData = [];
+    let pendingScreenshots = []; // Temporary images in modal
+
+    function loadMatches() {
+      try {
+        const saved = localStorage.getItem(MATCHES_STORAGE_KEY);
+        if (saved) {
+          matchesData = JSON.parse(saved);
+        } else {
+          matchesData = structuredClone(SAMPLE_MATCHES);
+          saveMatches();
+        }
+      } catch (e) {
+        matchesData = structuredClone(SAMPLE_MATCHES);
+      }
+    }
+
+    function saveMatches() {
+      try {
+        localStorage.setItem(MATCHES_STORAGE_KEY, JSON.stringify(matchesData));
+      } catch (e) {
+        showToast('Storage limit reached (try smaller screenshots).');
+      }
+    }
+
+    function sumCachedFood(cachedObj) {
+      if (!cachedObj) return 0;
+      return (Number(cachedObj.invertebrate) || 0)
+        + (Number(cachedObj.seed) || 0)
+        + (Number(cachedObj.fruit) || 0)
+        + (Number(cachedObj.fish) || 0)
+        + (Number(cachedObj.rodent) || 0)
+        + (Number(cachedObj.nectar) || 0);
+    }
+
+    function renderMatchesList() {
+      const container = document.getElementById('matches-list');
+      if (matchesData.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl p-8 text-center border border-stone-200/80">
+            <p class="font-serif text-lg font-bold text-ink">No matches logged yet</p>
+            <p class="text-xs text-stone-500 mt-1">Tap "+ Log New Match" to add screenshots, birds played, and scores.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = matchesData.map(match => {
+        const sortedScores = [...match.scores].sort((a, b) => b.total - a.total);
+        const topScore = sortedScores[0]?.total ?? 0;
+        const winnerName = match.winner || sortedScores[0]?.player || '—';
+        const thumb = match.screenshots?.[0]?.dataUrl;
+
+        return `
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border border-stone-200/80 shadow-xs hover:border-forest/40 transition flex flex-col sm:flex-row gap-4">
+            ${thumb ? `
+              <img src="${thumb}" alt="Match preview" class="w-full sm:w-32 h-28 sm:h-24 object-cover rounded-2xl border border-stone-200 shrink-0 cursor-pointer" onclick="openLightbox('${thumb}', '${match.date} — ${winnerName}')" />
+            ` : `
+              <div class="w-full sm:w-32 h-24 rounded-2xl bg-cream flex items-center justify-center text-stone-400 text-xs font-medium shrink-0">
+                No Image
+              </div>
+            `}
+            <div class="flex-1 min-w-0 flex flex-col justify-between">
+              <div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-stone-500">${match.date}</span>
+                    <span class="text-xs font-bold bg-ambernest-light text-ambernest px-2.5 py-0.5 rounded-full">Winner: ${winnerName} (${topScore} pts)</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="openMatchDetail('${match.id}')" class="text-xs font-semibold bg-forest-light hover:bg-forest/20 text-forest px-3 py-1.5 rounded-xl transition">
+                      View Details
+                    </button>
+                    <button type="button" onclick="deleteMatch('${match.id}')" class="p-1.5 rounded-xl text-stone-400 hover:text-red-600 hover:bg-red-50 transition" title="Delete match">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Player Score Pills -->
+                <div class="flex flex-wrap gap-1.5 mt-2.5">
+                  ${sortedScores.map((s, idx) => `
+                    <span class="text-xs px-2.5 py-1 rounded-lg ${idx === 0 ? 'bg-forest text-white font-semibold' : 'bg-parchment text-stone-700 border border-stone-200'}">
+                      ${s.player}: <strong>${s.total}</strong>
+                    </span>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2 border-t border-stone-100 text-[11px] text-stone-500">
+                <span>Expansions: ${match.expansions.join(', ') || 'Base'}</span>
+                <span>${match.birdsPlayed.length} birds logged • ${match.screenshots.length} screenshot${match.screenshots.length === 1 ? '' : 's'}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.deleteMatch = function(id) {
+      matchesData = matchesData.filter(m => m.id !== id);
+      saveMatches();
+      renderMatchesList();
+      renderAnalytics();
+      showToast('Match removed.');
+    };
+
+    window.openLightbox = function(src, caption = '') {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox-caption').textContent = caption;
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+    };
+
+    window.openMatchDetail = function(id) {
+      const match = matchesData.find(m => m.id === id);
+      if (!match) return;
+
+      document.getElementById('detail-modal-title').textContent = `Match on ${match.date}`;
+      const body = document.getElementById('detail-modal-body');
+
+      body.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-4 rounded-2xl border border-stone-200/80">
+          <div>
+            <span class="text-xs text-stone-500">Winner</span>
+            <div class="font-serif text-lg font-bold text-forest">${match.winner}</div>
+          </div>
+          <div class="text-right">
+            <span class="text-xs text-stone-500">Expansions</span>
+            <div class="text-xs font-semibold text-ink">${match.expansions.join(', ')}</div>
+          </div>
+        </div>
+
+        ${match.screenshots.length > 0 ? `
+          <div class="space-y-2">
+            <h4 class="font-serif font-bold text-sm text-ink">Screenshots (${match.screenshots.length})</h4>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              ${match.screenshots.map(sc => `
+                <div class="group relative rounded-2xl overflow-hidden border border-stone-200 bg-white cursor-pointer" onclick="openLightbox('${sc.dataUrl}', '${sc.name}')">
+                  <img src="${sc.dataUrl}" alt="${sc.name}" class="w-full h-28 object-cover group-hover:scale-105 transition" />
+                  <div class="px-2 py-1 text-[10px] truncate text-stone-600 bg-white">${sc.name}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="bg-white rounded-2xl p-4 border border-stone-200/80">
+          <h4 class="font-serif font-bold text-sm text-ink mb-2">Scoreboard Breakdown</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="border-b border-stone-200 text-stone-500">
+                  <th class="py-2">Player</th>
+                  <th class="py-2 text-right">Birds</th>
+                  <th class="py-2 text-right">Bonus</th>
+                  <th class="py-2 text-right">Goals</th>
+                  <th class="py-2 text-right">Eggs</th>
+                  <th class="py-2 text-right">Cached</th>
+                  <th class="py-2 text-right">Tucked</th>
+                  <th class="py-2 text-right">Nectar</th>
+                  <th class="py-2 text-right font-bold text-forest">Total</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-stone-100">
+                ${match.scores.map(s => `
+                  <tr>
+                    <td class="py-2 font-bold text-ink">${s.player}</td>
+                    <td class="py-2 text-right">${s.birds}</td>
+                    <td class="py-2 text-right">${s.bonus}</td>
+                    <td class="py-2 text-right">${s.goals}</td>
+                    <td class="py-2 text-right">${s.eggs}</td>
+                    <td class="py-2 text-right">${s.cached}</td>
+                    <td class="py-2 text-right">${s.tucked}</td>
+                    <td class="py-2 text-right">${s.nectar}</td>
+                    <td class="py-2 text-right font-bold text-forest">${s.total}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        ${match.bonusCards.length > 0 ? `
+          <div class="bg-white rounded-2xl p-4 border border-stone-200/80">
+            <h4 class="font-serif font-bold text-sm text-ink mb-2">Bonus Cards</h4>
+            <div class="flex flex-wrap gap-2">
+              ${match.bonusCards.map(b => `
+                <span class="text-xs bg-ambernest-light text-ambernest font-semibold px-3 py-1 rounded-full">
+                  ${b.name}: +${b.points} pts
+                </span>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${match.birdsPlayed.length > 0 ? `
+          <div class="bg-white rounded-2xl p-4 border border-stone-200/80">
+            <h4 class="font-serif font-bold text-sm text-ink mb-2">Birds Played (${match.birdsPlayed.length})</h4>
+            <div class="space-y-2">
+              ${match.birdsPlayed.map(b => {
+                const cachedTotal = sumCachedFood(b.cached);
+                const birdTotal = (Number(b.basePoints) || 0) + (Number(b.eggs) || 0) + cachedTotal + (Number(b.tucks) || 0);
+                const foodBreakdown = Object.entries(b.cached || {})
+                  .filter(([, qty]) => Number(qty) > 0)
+                  .map(([type, qty]) => `${qty} ${type}`)
+                  .join(', ');
+                return `
+                  <div class="rounded-xl bg-parchment/80 p-3 border border-stone-200/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div>
+                      <span class="font-bold text-ink">${b.name}</span>
+                      <span class="ml-1.5 text-[11px] px-2 py-0.5 rounded-md bg-white border border-stone-200 text-stone-600">${b.habitat}</span>
+                      ${foodBreakdown ? `<div class="text-[11px] text-stone-500 mt-1">Cached food: ${foodBreakdown}</div>` : ''}
+                    </div>
+                    <div class="flex items-center gap-2 text-stone-600">
+                      <span>Base: <strong>${b.basePoints}</strong></span>
+                      <span>Eggs: <strong>${b.eggs}</strong></span>
+                      <span>Cache: <strong>${cachedTotal}</strong></span>
+                      <span>Tucks: <strong>${b.tucks}</strong></span>
+                      <span class="bg-forest text-white font-bold px-2 py-0.5 rounded-lg">${birdTotal} pts</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      document.getElementById('detail-modal').classList.remove('hidden');
+    };
+
+    /*************************************************************************
+     * 4. LOG NEW MATCH MODAL FORM BUILDERS
+     *************************************************************************/
+    function addScoreRow(defaultName = '') {
+      const tbody = document.getElementById('form-scores-tbody');
+      const tr = document.createElement('tr');
+      tr.className = 'score-entry-row';
+      tr.innerHTML = `
+        <td class="py-1.5 pr-1"><input type="text" placeholder="Player" value="${defaultName}" class="sc-player w-24 rounded-lg border border-stone-300 px-2 py-1 bg-parchment font-medium" required /></td>
+        <td class="py-1.5 px-1"><input type="number" min="0" value="0" class="sc-num sc-birds w-12 text-center rounded-lg border border-stone-300 py-1 bg-parchment" /></td>
+        <td class="py-1.5 px-1"><input type="number" min="0" value="0" class="sc-num sc-bonus w-12 text-center rounded-lg border border-stone-300 py-1 bg-parchment" /></td>
+        <td class="py-1.5 px-1"><input type="number" min="0" value="0" class="sc-num sc-goals w-12 text-center rounded-lg border border-stone-300 py-1 bg-parchment" /></td>
+        <td class="py-1.5 px-1"><input type="number" min="0" value="0" class="sc-num sc-eggs w-12 text-center rounded-lg border border-stone-300 py-1 bg-parchment" /></td>
+        <td class="py-1.5 px-1"><input type="number" min="0" value="0" class="sc-num sc-cached w-12 text-center rounded-lg border border-stone-300 py-1 bg-parchment" /></td>
+        <td class="py-1.5 px-1"><input type="number" min="0" value="0" class="sc-num sc-tucked w-12 text-center rounded-lg border border-stone-300 py-1 bg-parchment" /></td>
+        <td class="py-1.5 px-1"><input type="number" min="0" value="0" class="sc-num sc-nectar w-12 text-center rounded-lg border border-stone-300 py-1 bg-parchment" /></td>
+        <td class="py-1.5 pl-1 text-right font-bold text-forest sc-total">0</td>
+        <td class="py-1.5 pl-1 text-right">
+          <button type="button" class="text-stone-400 hover:text-red-500 px-1 remove-row-btn">&times;</button>
+        </td>
+      `;
+
+      const recalc = () => {
+        let sum = 0;
+        tr.querySelectorAll('.sc-num').forEach(inp => sum += (Number(inp.value) || 0));
+        tr.querySelector('.sc-total').textContent = sum;
+      };
+
+      tr.querySelectorAll('.sc-num').forEach(inp => inp.addEventListener('input', recalc));
+      tr.querySelector('.remove-row-btn').addEventListener('click', () => {
+        if (tbody.children.length > 1) tr.remove();
+      });
+
+      tbody.appendChild(tr);
+    }
+
+    function addBonusCardRow(name = '', points = 0) {
+      const container = document.getElementById('form-bonus-list');
+      const div = document.createElement('div');
+      div.className = 'bonus-entry-row flex items-center gap-2';
+      div.innerHTML = `
+        <input type="text" placeholder="Bonus card name (e.g., Anatomist)" value="${name}" class="bc-name flex-1 rounded-xl border border-stone-300 px-3 py-1.5 text-xs bg-parchment" />
+        <input type="number" min="0" placeholder="Pts" value="${points || ''}" class="bc-points w-20 rounded-xl border border-stone-300 px-2.5 py-1.5 text-xs bg-parchment text-center" />
+        <button type="button" class="text-stone-400 hover:text-red-500 px-1.5 text-base">&times;</button>
+      `;
+      div.querySelector('button').addEventListener('click', () => div.remove());
+      container.appendChild(div);
+    }
+
+    function addBirdRow() {
+      const container = document.getElementById('form-birds-list');
+      const div = document.createElement('div');
+      div.className = 'bird-entry-row rounded-2xl bg-parchment/80 p-3.5 border border-stone-200 space-y-2.5';
+      div.innerHTML = `
+        <div class="grid grid-cols-12 gap-2 items-center">
+          <input type="text" placeholder="Bird Name (e.g., Wood Duck)" class="bd-name col-span-6 sm:col-span-5 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium" required />
+          <select class="bd-habitat col-span-4 sm:col-span-3 rounded-xl border border-stone-300 bg-white px-2 py-1.5 text-xs">
+            <option value="Forest">Forest</option>
+            <option value="Grassland">Grassland</option>
+            <option value="Wetland">Wetland</option>
+          </select>
+          <div class="col-span-2 sm:col-span-3 text-right text-xs font-bold text-forest">
+            Cached: <span class="bd-cached-sum">0</span>
+          </div>
+          <button type="button" class="col-span-12 sm:col-span-1 text-right text-stone-400 hover:text-red-500 text-sm font-bold remove-bird-btn">&times;</button>
+        </div>
+
+        <div class="grid grid-cols-3 sm:grid-cols-9 gap-1.5 text-[11px]">
+          <label class="bg-white rounded-lg p-1.5 border border-stone-200 flex flex-col">
+            <span class="text-stone-500">Base Pts</span>
+            <input type="number" min="0" value="0" class="bd-base font-bold text-ink w-full focus:outline-none" />
+          </label>
+          <label class="bg-white rounded-lg p-1.5 border border-stone-200 flex flex-col">
+            <span class="text-stone-500">Eggs</span>
+            <input type="number" min="0" value="0" class="bd-eggs font-bold text-ink w-full focus:outline-none" />
+          </label>
+          <label class="bg-white rounded-lg p-1.5 border border-stone-200 flex flex-col">
+            <span class="text-stone-500">Tucks</span>
+            <input type="number" min="0" value="0" class="bd-tucks font-bold text-ink w-full focus:outline-none" />
+          </label>
+          <label class="bg-white rounded-lg p-1.5 border border-stone-200 flex flex-col">
+            <span class="text-stone-500">🐛 Inv</span>
+            <input type="number" min="0" value="0" class="bd-food bd-inv font-bold text-ink w-full focus:outline-none" />
+          </label>
+          <label class="bg-white rounded-lg p-1.5 border border-stone-200 flex flex-col">
+            <span class="text-stone-500">🌾 Seed</span>
+            <input type="number" min="0" value="0" class="bd-food bd-seed font-bold text-ink w-full focus:outline-none" />
+          </label>
+          <label class="bg-white rounded-lg p-1.5 border border-stone-200 flex flex-col">
+            <span class="text-stone-500">🍒 Fruit</span>
+            <input type="number" min="0" value="0" class="bd-food bd-fruit font-bold text-ink w-full focus:outline-none" />
+          </label>
+          <label class="bg-white rounded-lg p-1.5 border border-stone-200 flex flex-col">
+            <span class="text-stone-500">🐟 Fish</span>
+            <input type="number" min="0" value="0" class="bd-food bd-fish font-bold text-ink w-full focus:outline-none" />
+          </label>
+          <label class="bg-white rounded-lg p-1.5 border border-stone-200 flex flex-col">
+            <span class="text-stone-500">🐭 Rodent</span>
+            <input type="number" min="0" value="0" class="bd-food bd-rodent font-bold text-ink w-full focus:outline-none" />
+          </label>
+          <label class="bg-white rounded-lg p-1.5 border border-stone-200 flex flex-col">
+            <span class="text-stone-500">🌸 Nectar</span>
+            <input type="number" min="0" value="0" class="bd-food bd-nectar font-bold text-ink w-full focus:outline-none" />
+          </label>
+        </div>
+      `;
+
+      const updateCachedSum = () => {
+        let sum = 0;
+        div.querySelectorAll('.bd-food').forEach(inp => sum += (Number(inp.value) || 0));
+        div.querySelector('.bd-cached-sum').textContent = sum;
+      };
+
+      div.querySelectorAll('.bd-food').forEach(inp => inp.addEventListener('input', updateCachedSum));
+      div.querySelector('.remove-bird-btn').addEventListener('click', () => div.remove());
+
+      container.appendChild(div);
+    }
+
+    function renderPendingScreenshots() {
+      const container = document.getElementById('form-screenshots-preview');
+      container.innerHTML = pendingScreenshots.map((sc, idx) => `
+        <div class="relative rounded-xl overflow-hidden border border-stone-200 bg-parchment">
+          <img src="${sc.dataUrl}" alt="${sc.name}" class="w-full h-20 object-cover" />
+          <div class="px-2 py-1 text-[10px] truncate text-stone-600">${sc.name}</div>
+          <button type="button" onclick="removePendingScreenshot(${idx})" class="absolute top-1 right-1 bg-black/60 text-white w-5 h-5 rounded-full text-xs flex items-center justify-center">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    window.removePendingScreenshot = function(idx) {
+      pendingScreenshots.splice(idx, 1);
+      renderPendingScreenshots();
+    };
+
+    function resetAndOpenMatchModal() {
+      document.getElementById('form-match-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('form-match-winner').value = '';
+      pendingScreenshots = [];
+      renderPendingScreenshots();
+
+      document.getElementById('form-scores-tbody').innerHTML = '';
+      addScoreRow('You');
+      addScoreRow('Opponent');
+
+      document.getElementById('form-bonus-list').innerHTML = '';
+      addBonusCardRow();
+
+      document.getElementById('form-birds-list').innerHTML = '';
+      addBirdRow();
+
+      document.getElementById('match-modal').classList.remove('hidden');
+    }
+
+    function setupMatchModalEvents() {
+      document.getElementById('btn-open-match-modal').addEventListener('click', resetAndOpenMatchModal);
+      document.getElementById('btn-close-match-modal').addEventListener('click', () => {
+        document.getElementById('match-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-cancel-match-modal').addEventListener('click', () => {
+        document.getElementById('match-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-close-detail-modal').addEventListener('click', () => {
+        document.getElementById('detail-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-close-lightbox').addEventListener('click', () => {
+        document.getElementById('lightbox-modal').classList.add('hidden');
+      });
+
+      document.getElementById('btn-add-score-player').addEventListener('click', () => addScoreRow(''));
+      document.getElementById('btn-add-bonus-card').addEventListener('click', () => addBonusCardRow());
+      document.getElementById('btn-add-bird-row').addEventListener('click', () => addBirdRow());
+
+      // Screenshot Upload Reader
+      document.getElementById('form-screenshots-input').addEventListener('change', (e) => {
+        const files = Array.from(e.target.files || []);
+        files.forEach(file => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            pendingScreenshots.push({
+              name: file.name,
+              dataUrl: ev.target.result
+            });
+            renderPendingScreenshots();
+          };
+          reader.readAsDataURL(file);
+        });
+        e.target.value = '';
+      });
+
+      // Form Submission
+      document.getElementById('match-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const date = document.getElementById('form-match-date').value;
+        const expansions = Array.from(document.querySelectorAll('#form-expansions input:checked')).map(cb => cb.value);
+
+        const scores = Array.from(document.querySelectorAll('.score-entry-row')).map(row => {
+          const player = row.querySelector('.sc-player').value.trim() || 'Player';
+          const birds = Number(row.querySelector('.sc-birds').value) || 0;
+          const bonus = Number(row.querySelector('.sc-bonus').value) || 0;
+          const goals = Number(row.querySelector('.sc-goals').value) || 0;
+          const eggs = Number(row.querySelector('.sc-eggs').value) || 0;
+          const cached = Number(row.querySelector('.sc-cached').value) || 0;
+          const tucked = Number(row.querySelector('.sc-tucked').value) || 0;
+          const nectar = Number(row.querySelector('.sc-nectar').value) || 0;
+          const total = birds + bonus + goals + eggs + cached + tucked + nectar;
+          return { player, birds, bonus, goals, eggs, cached, tucked, nectar, total };
+        });
+
+        const sorted = [...scores].sort((a, b) => b.total - a.total);
+        const winnerInput = document.getElementById('form-match-winner').value.trim();
+        const winner = winnerInput || sorted[0]?.player || 'Unknown';
+
+        const bonusCards = Array.from(document.querySelectorAll('.bonus-entry-row'))
+          .map(row => ({
+            name: row.querySelector('.bc-name').value.trim(),
+            points: Number(row.querySelector('.bc-points').value) || 0
+          }))
+          .filter(b => b.name.length > 0);
+
+        const birdsPlayed = Array.from(document.querySelectorAll('.bird-entry-row'))
+          .map(row => ({
+            name: row.querySelector('.bd-name').value.trim(),
+            habitat: row.querySelector('.bd-habitat').value,
+            basePoints: Number(row.querySelector('.bd-base').value) || 0,
+            eggs: Number(row.querySelector('.bd-eggs').value) || 0,
+            tucks: Number(row.querySelector('.bd-tucks').value) || 0,
+            cached: {
+              invertebrate: Number(row.querySelector('.bd-inv').value) || 0,
+              seed: Number(row.querySelector('.bd-seed').value) || 0,
+              fruit: Number(row.querySelector('.bd-fruit').value) || 0,
+              fish: Number(row.querySelector('.bd-fish').value) || 0,
+              rodent: Number(row.querySelector('.bd-rodent').value) || 0,
+              nectar: Number(row.querySelector('.bd-nectar').value) || 0,
+            }
+          }))
+          .filter(b => b.name.length > 0);
+
+        const newMatch = {
+          id: 'match-' + Date.now(),
+          date,
+          expansions,
+          winner,
+          screenshots: [...pendingScreenshots],
+          scores,
+          bonusCards,
+          birdsPlayed
+        };
+
+        matchesData.unshift(newMatch);
+        saveMatches();
+        renderMatchesList();
+        renderAnalytics();
+        document.getElementById('match-modal').classList.add('hidden');
+        showToast('Match saved to repository!');
+      });
+    }
+
+    /*************************************************************************
+     * 5. ANALYTICS & SPREADSHEET CSV EXPORTS
+     *************************************************************************/
+    function renderAnalytics() {
+      const totalGames = matchesData.length;
+      document.getElementById('stat-total-games').textContent = totalGames;
+
+      if (totalGames === 0) {
+        document.getElementById('stat-win-rate').textContent = '0%';
+        document.getElementById('stat-avg-score').textContent = '0';
+        document.getElementById('stat-high-score').textContent = '0';
+        document.getElementById('analytics-category-bars').innerHTML = '<p class="text-xs text-stone-400">Log a match to view score analytics.</p>';
+        document.getElementById('analytics-top-birds').innerHTML = '';
+        return;
+      }
+
+      // Primary player assumed to be "You" or first listed player
+      let wins = 0;
+      let allScores = [];
+
+      matchesData.forEach(m => {
+        const primary = m.scores.find(s => s.player.toLowerCase() === 'you') || m.scores[0];
+        if (primary && m.winner.toLowerCase() === primary.player.toLowerCase()) {
+          wins++;
+        }
+        m.scores.forEach(s => allScores.push(s));
+      });
+
+      const winRate = Math.round((wins / totalGames) * 100);
+      const avgTotal = (allScores.reduce((acc, s) => acc + s.total, 0) / allScores.length).toFixed(1);
+      const highScore = Math.max(...allScores.map(s => s.total));
+
+      document.getElementById('stat-win-rate').textContent = `${winRate}%`;
+      document.getElementById('stat-avg-score').textContent = avgTotal;
+      document.getElementById('stat-high-score').textContent = highScore;
+
+      // Category Averages
+      const categories = [
+        { key: 'birds', label: 'Birds', color: 'bg-forest' },
+        { key: 'goals', label: 'End-of-Round Goals', color: 'bg-slatebird' },
+        { key: 'eggs', label: 'Eggs', color: 'bg-ambernest' },
+        { key: 'bonus', label: 'Bonus Cards', color: 'bg-emerald-600' },
+        { key: 'tucked', label: 'Tucked Cards', color: 'bg-teal-600' },
+        { key: 'cached', label: 'Cached Food', color: 'bg-orange-500' },
+        { key: 'nectar', label: 'Nectar', color: 'bg-pink-500' },
+      ];
+
+      const catStats = categories.map(c => {
+        const avg = allScores.reduce((sum, s) => sum + (Number(s[c.key]) || 0), 0) / allScores.length;
+        return { ...c, avg };
+      });
+      const maxCatAvg = Math.max(...catStats.map(c => c.avg), 1);
+
+      document.getElementById('analytics-category-bars').innerHTML = catStats.map(c => {
+        const pct = Math.round((c.avg / maxCatAvg) * 100);
+        return `
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span class="text-stone-700">${c.label}</span>
+              <span class="text-ink">${c.avg.toFixed(1)} pts</span>
+            </div>
+            <div class="w-full h-2.5 bg-cream rounded-full overflow-hidden">
+              <div class="${c.color} h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Top Performing Birds
+      const allBirds = [];
+      matchesData.forEach(m => {
+        m.birdsPlayed.forEach(b => {
+          const cached = sumCachedFood(b.cached);
+          const total = (Number(b.basePoints) || 0) + (Number(b.eggs) || 0) + cached + (Number(b.tucks) || 0);
+          allBirds.push({ ...b, cachedTotal: cached, totalPoints: total });
+        });
+      });
+
+      allBirds.sort((a, b) => b.totalPoints - a.totalPoints);
+
+      const tbody = document.getElementById('analytics-top-birds');
+      if (allBirds.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-4 text-center text-xs text-stone-400">No individual birds logged yet.</td></tr>';
+      } else {
+        tbody.innerHTML = allBirds.slice(0, 10).map(b => `
+          <tr>
+            <td class="py-2.5 pr-3 font-bold text-ink">${b.name}</td>
+            <td class="py-2.5 px-2 text-stone-500">${b.habitat}</td>
+            <td class="py-2.5 px-2 text-right">${b.basePoints}</td>
+            <td class="py-2.5 px-2 text-right">${b.eggs}</td>
+            <td class="py-2.5 px-2 text-right">${b.cachedTotal}</td>
+            <td class="py-2.5 px-2 text-right">${b.tucks}</td>
+            <td class="py-2.5 pl-2 text-right font-bold text-forest">${b.totalPoints}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function escapeCsvCell(val) {
+      const str = String(val ?? '');
+      if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    }
+
+    function downloadCsvFile(filename, rows) {
+      const csvContent = rows.map(r => r.map(escapeCsvCell).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function setupCsvExports() {
+      document.getElementById('btn-export-matches-csv').addEventListener('click', () => {
+        const headers = [
+          'Match ID', 'Date', 'Expansions', 'Winner', 'Player',
+          'Birds Pts', 'Bonus Pts', 'Round Goals Pts', 'Eggs Pts',
+          'Cached Food Pts', 'Tucked Cards Pts', 'Nectar Pts', 'Total Score',
+          'Bonus Cards Summary'
+        ];
+        const rows = [headers];
+
+        matchesData.forEach(m => {
+          const bonusStr = m.bonusCards.map(b => `${b.name} (${b.points})`).join('; ');
+          m.scores.forEach(s => {
+            rows.push([
+              m.id,
+              m.date,
+              m.expansions.join(' | '),
+              m.winner,
+              s.player,
+              s.birds,
+              s.bonus,
+              s.goals,
+              s.eggs,
+              s.cached,
+              s.tucked,
+              s.nectar,
+              s.total,
+              bonusStr
+            ]);
+          });
+        });
+
+        downloadCsvFile(`wingspan-matches-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+        showToast('Downloaded Matches CSV!');
+      });
+
+      document.getElementById('btn-export-birds-csv').addEventListener('click', () => {
+        const headers = [
+          'Match ID', 'Date', 'Bird Name', 'Habitat',
+          'Printed Points', 'Eggs on Bird', 'Tucked Cards',
+          'Cached Invertebrate', 'Cached Seed', 'Cached Fruit',
+          'Cached Fish', 'Cached Rodent', 'Cached Nectar',
+          'Total Cached Food', 'Total Bird Value'
+        ];
+        const rows = [headers];
+
+        matchesData.forEach(m => {
+          m.birdsPlayed.forEach(b => {
+            const c = b.cached || {};
+            const cachedTotal = sumCachedFood(c);
+            const birdTotal = (Number(b.basePoints) || 0) + (Number(b.eggs) || 0) + cachedTotal + (Number(b.tucks) || 0);
+            rows.push([
+              m.id,
+              m.date,
+              b.name,
+              b.habitat,
+              b.basePoints,
+              b.eggs,
+              b.tucks,
+              c.invertebrate || 0,
+              c.seed || 0,
+              c.fruit || 0,
+              c.fish || 0,
+              c.rodent || 0,
+              c.nectar || 0,
+              cachedTotal,
+              birdTotal
+            ]);
+          });
+        });
+
+        downloadCsvFile(`wingspan-birds-detail-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+        showToast('Downloaded Birds Detail CSV!');
+      });
+    }
+
+    /*************************************************************************
+     * 6. NAVIGATION & TOAST UTILITIES
+     *************************************************************************/
+    let toastTimeout = null;
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      document.getElementById('toast-text').textContent = msg;
+      container.classList.remove('opacity-0', '-translate-y-2');
+      container.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        container.classList.remove('opacity-100', 'translate-y-0');
+        container.classList.add('opacity-0', '-translate-y-2');
+      }, 2600);
+    }
+
+    function setupNavigation() {
+      const buttons = document.querySelectorAll('.nav-btn');
+      const tabs = ['time', 'timer', 'matches', 'analytics'];
+
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          tabs.forEach(t => {
+            document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== target);
+          });
+          buttons.forEach(b => {
+            const active = b.getAttribute('data-tab') === target;
+            b.classList.toggle('tab-active', active);
+            b.classList.toggle('text-stone-500', !active);
+          });
+        });
+      });
+    }
+
+    /*************************************************************************
+     * 7. INITIALIZE APPLICATION
+     *************************************************************************/
+    window.addEventListener('DOMContentLoaded', () => {
+      // 1. Time Tab
+      updateLiveClocks();
+      renderTimetable();
+      setupTimeConverters();
+      setInterval(() => {
+        updateLiveClocks();
+      }, 1000);
+
+      // 2. Timer Tab
+      loadTimerState();
+      renderTimerSetupInputs();
+      renderTimerDisplay();
+      setupTimerEvents();
+      setInterval(tickTimer, 100);
+
+      // 3. Matches & Analytics Tabs
+      loadMatches();
+      renderMatchesList();
+      renderAnalytics();
+      setupMatchModalEvents();
+      setupCsvExports();
+
+      // 4. Navigation
+      setupNavigation();
+    });
+  </script>
+</body>
+</html>
