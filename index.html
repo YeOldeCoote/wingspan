@@ -705,37 +705,7 @@ let dbInstance = null;
 let matchesCache = [];
 let pendingScreenshots = [];
 
-const SAMPLE_MATCHES = [
-  {
-    id: "sample-1",
-    date: "2026-11-28",
-    player: "You",
-    result: "Win",
-    scores: { birds: 44, bonus: 14, goals: 16, eggs: 12, cached: 9, tucks: 15, nectar: 6 },
-    totalScore: 116,
-    bonusCards: ["Anatomist (7)", "Historian (7)"],
-    birds: [
-      { name: "Common Raven", habitat: "Grassland", cachedFood: "3 Seed, 2 Berry", cachedCount: 5, tucks: 0, eggs: 4 },
-      { name: "Mute Swan", habitat: "Wetland", cachedFood: "None", cachedCount: 0, tucks: 11, eggs: 3 },
-      { name: "Wood Duck", habitat: "Forest", cachedFood: "4 Seed", cachedCount: 4, tucks: 4, eggs: 5 }
-    ],
-    screenshots: []
-  },
-  {
-    id: "sample-2",
-    date: "2026-11-22",
-    player: "You",
-    result: "Loss",
-    scores: { birds: 39, bonus: 8, goals: 13, eggs: 15, cached: 6, tucks: 7, nectar: 4 },
-    totalScore: 92,
-    bonusCards: ["Oologist (8)"],
-    birds: [
-      { name: "Barn Owl", habitat: "Forest", cachedFood: "6 Rodent", cachedCount: 6, tucks: 0, eggs: 3 },
-      { name: "Canada Goose", habitat: "Wetland", cachedFood: "None", cachedCount: 0, tucks: 7, eggs: 6 }
-    ],
-    screenshots: []
-  }
-];
+const SAMPLE_MATCHES = [];
 
 function initDB() {
   return new Promise(resolve => {
