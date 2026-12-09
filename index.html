@@ -21,8 +21,6 @@
       border-top: 3px solid #1e3a2f;
       background-color: #eaf0ec;
     }
-    .bird-card { transition: transform 0.1s ease; }
-    .bird-card:active { transform: scale(0.98); }
     ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
   </style>
@@ -30,25 +28,33 @@
 <body>
 
   <!-- Top Header -->
-  <header class="bg-[#1e3a2f] text-white px-4 py-3 sticky top-0 z-30 shadow-md flex items-center justify-between">
-    <div>
-      <h1 class="text-lg font-bold tracking-tight flex items-center gap-2">
+  <header class="bg-[#1e3a2f] text-white px-4 py-3 sticky top-0 z-30 shadow-md flex items-center justify-between gap-2">
+    <div class="min-w-0">
+      <h1 class="text-base sm:text-lg font-bold tracking-tight flex items-center gap-1.5 truncate">
         <span>🪶</span> Wingspan Companion
       </h1>
-      <p class="text-[11px] text-emerald-200/80" id="storageStatusBadge">Device Storage Active</p>
+      <p class="text-[11px] text-emerald-200/80 truncate" id="storageStatusBadge">Local Device Mode</p>
     </div>
-    <button onclick="openSettingsModal()" class="flex items-center gap-1.5 bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-600/50 text-xs font-semibold px-3 py-1.5 rounded-lg transition">
-      <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
-      <span>Settings</span>
-      <span id="apiKeyDot" class="w-2 h-2 rounded-full bg-amber-400" title="AI Key Not Set"></span>
-    </button>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <!-- Auth Button -->
+      <button id="authActionBtn" onclick="handleAuthClick()" class="bg-white text-[#1e3a2f] hover:bg-emerald-50 text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1.5">
+        <span>☁️</span>
+        <span id="authBtnLabel">Sign In to Sync</span>
+      </button>
+
+      <!-- Settings Button -->
+      <button onclick="openSettingsModal()" title="Settings" class="flex items-center gap-1 bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-600/50 text-xs font-semibold p-2 rounded-lg transition relative">
+        <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span id="apiKeyDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+      </button>
+    </div>
   </header>
 
   <main class="max-w-2xl mx-auto p-4 space-y-5">
 
     <!-- ==================== TAB 1: WINGSPAN TIME ==================== -->
     <section id="tab-time" class="space-y-4">
-      <!-- Live Clock Card -->
       <div class="bg-gradient-to-br from-[#1e3a2f] to-[#2c5343] text-white rounded-2xl p-5 shadow-lg">
         <div class="flex justify-between items-start">
           <div>
@@ -63,11 +69,9 @@
         </div>
       </div>
 
-      <!-- Two-Way Converter -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-4">
         <h2 class="font-bold text-slate-800 text-base">Two-Way Time Converter</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <!-- Local -> Wingspan -->
           <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
             <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Local Time → Wingspan</label>
             <input type="time" id="convLocalInput" value="18:30" oninput="convertLocalToWingspan()"
@@ -77,7 +81,6 @@
             </div>
           </div>
 
-          <!-- Wingspan -> Local -->
           <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
             <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Wingspan → Local Time</label>
             <div class="flex gap-2">
@@ -106,7 +109,6 @@
         </div>
       </div>
 
-      <!-- Full 24-Hour Timetable -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
         <h2 class="font-bold text-slate-800 text-base mb-3">24-Hour Wingspan Timetable</h2>
         <div class="overflow-x-auto">
@@ -127,7 +129,6 @@
 
     <!-- ==================== TAB 2: CHESS TURN TIMER ==================== -->
     <section id="tab-timer" class="hidden space-y-4">
-      <!-- Setup Bar -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="font-bold text-slate-800 text-base">Turn Clock Setup</h2>
@@ -149,7 +150,6 @@
         <div id="playerNameInputs" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
       </div>
 
-      <!-- Massive Tap Area for Active Player -->
       <button id="bigTapZone" onclick="endCurrentTurn()"
         class="w-full rounded-2xl p-6 text-center shadow-lg transition active:scale-[0.99] bg-[#1e3a2f] text-white flex flex-col items-center justify-center min-h-[180px]">
         <span id="timerStatusTag" class="text-xs uppercase tracking-widest bg-white/15 px-3 py-1 rounded-full mb-2 font-semibold">
@@ -160,7 +160,6 @@
         <div id="currentMoveDuration" class="text-xs text-emerald-200">Current turn: 0.0s • Tap anywhere here when turn ends</div>
       </button>
 
-      <!-- Timer Controls -->
       <div class="grid grid-cols-3 gap-2">
         <button id="pauseBtn" onclick="togglePauseTimer()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm">
           Pause
@@ -173,13 +172,11 @@
         </button>
       </div>
 
-      <!-- Player Standings & Pace -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2">
         <h3 class="font-bold text-slate-800 text-sm">Player Time & Average Pace</h3>
         <div id="playerStatsList" class="divide-y divide-slate-100"></div>
       </div>
 
-      <!-- Move History Log -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
         <div class="flex justify-between items-center mb-2">
           <h3 class="font-bold text-slate-800 text-sm">Turn-by-Turn History</h3>
@@ -196,7 +193,7 @@
       <div class="flex justify-between items-center">
         <div>
           <h2 class="font-bold text-slate-800 text-lg">Match Repository</h2>
-          <p class="text-xs text-slate-500">Boards, cached food, tucks, eggs & score breakdowns</p>
+          <p class="text-xs text-slate-500" id="repoSubtitle">Sign in to sync across devices</p>
         </div>
         <button onclick="openNewMatchModal()" class="bg-[#1e3a2f] hover:bg-[#274b3d] text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm flex items-center gap-1.5">
           <span>+</span> Log Match
@@ -208,10 +205,9 @@
 
     <!-- ==================== TAB 4: ANALYTICS & EXPORT ==================== -->
     <section id="tab-analytics" class="hidden space-y-4">
-      <!-- Export & Backup Cards -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-        <h2 class="font-bold text-slate-800 text-base">Spreadsheet Export & Device Backup</h2>
-        <p class="text-xs text-slate-500">Download clean CSV tables for Excel/Google Sheets, or save a full JSON backup file including screenshots.</p>
+        <h2 class="font-bold text-slate-800 text-base">Spreadsheet Export & Backup</h2>
+        <p class="text-xs text-slate-500">Download clean CSV tables for Excel/Google Sheets, or save/restore a JSON backup file.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button onclick="exportMatchesCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm">
             <span>📊</span> Export Matches CSV
@@ -223,22 +219,19 @@
             <span>💾</span> Save Full Backup (.JSON)
           </button>
           <label class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer">
-            <span>📂</span> Restore Backup (.JSON)
+            <span>📂</span> Import / Merge (.JSON)
             <input type="file" accept=".json" onchange="importFullJSON(event)" class="hidden" />
           </label>
         </div>
       </div>
 
-      <!-- Summary KPIs -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="analyticsKpiGrid"></div>
 
-      <!-- Category Breakdown -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
         <h3 class="font-bold text-slate-800 text-sm">Average Points by Scoring Category</h3>
         <div id="categoryBarsContainer" class="space-y-2.5"></div>
       </div>
 
-      <!-- Top Birds Table -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
         <h3 class="font-bold text-slate-800 text-sm">Most Productive Birds Logged</h3>
         <div class="overflow-x-auto">
@@ -290,10 +283,25 @@
         <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
       </div>
 
+      <!-- Cloud Sync Status -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+        <div class="text-xs font-bold uppercase text-slate-600">Cross-Device Cloud Sync</div>
+        <p id="settingsAccountText" class="text-xs text-slate-600">Not signed in. Matches are currently saved only on this device.</p>
+        <div class="flex gap-2">
+          <button id="settingsAuthBtn" onclick="handleAuthClick()" class="bg-[#1e3a2f] text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+            Sign in with Google
+          </button>
+          <button id="syncLocalToCloudBtn" onclick="uploadLocalMatchesToCloud()" class="hidden bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+            Upload Local Matches to Cloud
+          </button>
+        </div>
+      </div>
+
+      <!-- Gemini API Key -->
       <div class="space-y-2">
         <label class="block text-xs font-bold uppercase text-slate-600">Google AI Studio API Key (Optional)</label>
         <p class="text-xs text-slate-500 leading-relaxed">
-          Paste a free API key from <a href="https://aistudio.google.com" target="_blank" class="text-emerald-700 underline font-semibold">aistudio.google.com</a> to enable automatic screenshot parsing. Your key stays strictly in your own browser storage.
+          Paste a free API key from <a href="https://aistudio.google.com" target="_blank" class="text-emerald-700 underline font-semibold">aistudio.google.com</a> to enable automatic screenshot parsing. Stored locally in your browser.
         </p>
         <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-emerald-700" />
       </div>
@@ -419,7 +427,29 @@
     <img id="lightboxImg" src="" alt="Screenshot" class="max-w-full max-h-[90vh] rounded-xl shadow-2xl" />
   </div>
 
-<script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+// ==================== FIREBASE INITIALIZATION ====================
+const firebaseConfig = {
+  apiKey: "AIzaSyAx-mdENF-phOlp2DZFcAaGF0B0zoI0UhY",
+  authDomain: "wingspan-companion-72d91.firebaseapp.com",
+  projectId: "wingspan-companion-72d91",
+  storageBucket: "wingspan-companion-72d91.firebasestorage.app",
+  messagingSenderId: "55011465713",
+  appId: "1:55011465713:web:0c9ea458045822e6c50c50"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const dbCloud = getFirestore(app);
+const googleProvider = new GoogleAuthProvider();
+
+let currentUser = null;
+let unsubscribeCloud = null;
+
 // ==================== 1. WINGSPAN TIME ENGINE ====================
 const WINGSPAN_SCHEDULE = [
   { bird: "Albatross", icon: "🕊️", hours: [18, 19, 20] },
@@ -464,15 +494,15 @@ function updateLiveClock() {
   document.getElementById("liveBlockRange").textContent = `${ws.bird} Block: ${ws.range}`;
 }
 
-function convertLocalToWingspan() {
+window.convertLocalToWingspan = function() {
   const val = document.getElementById("convLocalInput").value;
   if (!val) return;
   const [hh, mm] = val.split(":").map(Number);
   const ws = getWingspanFromHour(hh, mm);
   document.getElementById("convLocalResult").textContent = ws.label;
-}
+};
 
-function convertWingspanToLocal() {
+window.convertWingspanToLocal = function() {
   const bird = document.getElementById("convBirdSelect").value;
   const slotIdx = Number(document.getElementById("convSlotSelect").value);
   const entry = WINGSPAN_SCHEDULE.find(e => e.bird === bird);
@@ -481,7 +511,7 @@ function convertWingspanToLocal() {
   const period = hr >= 12 ? "PM" : "AM";
   const hr12 = hr % 12 === 0 ? 12 : hr % 12;
   document.getElementById("convWingspanResult").textContent = `${hr12}:00 ${period} – ${hr12}:59 ${period}`;
-}
+};
 
 function renderTimetable() {
   const tbody = document.getElementById("timetableBody");
@@ -507,7 +537,7 @@ let timerState = {
   intervalId: null
 };
 
-function setupPlayers() {
+window.setupPlayers = function() {
   const count = Number(document.getElementById("timerPlayerCount").value);
   const container = document.getElementById("playerNameInputs");
   const existing = Array.from(container.querySelectorAll("input")).map(i => i.value);
@@ -517,15 +547,15 @@ function setupPlayers() {
     container.innerHTML += `<input type="text" value="${name}" onchange="syncPlayerNames()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-slate-50" />`;
   }
   resetTimer();
-}
+};
 
-function syncPlayerNames() {
+window.syncPlayerNames = function() {
   const inputs = document.querySelectorAll("#playerNameInputs input");
   inputs.forEach((inp, idx) => {
     if (timerState.players[idx]) timerState.players[idx].name = inp.value.trim() || `Player ${idx + 1}`;
   });
   renderTimerUI();
-}
+};
 
 function formatMs(ms) {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
@@ -534,7 +564,7 @@ function formatMs(ms) {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
-function resetTimer() {
+window.resetTimer = function() {
   clearInterval(timerState.intervalId);
   const mode = document.getElementById("timerMode").value;
   const minsInput = document.getElementById("countdownMinutes");
@@ -560,7 +590,7 @@ function resetTimer() {
   };
   document.getElementById("pauseBtn").textContent = "Pause";
   renderTimerUI();
-}
+};
 
 function startTickLoop() {
   clearInterval(timerState.intervalId);
@@ -579,7 +609,7 @@ function startTickLoop() {
   }, 200);
 }
 
-function endCurrentTurn() {
+window.endCurrentTurn = function() {
   const now = Date.now();
   if (!timerState.running) {
     timerState.running = true;
@@ -609,9 +639,9 @@ function endCurrentTurn() {
   timerState.turnStartTime = now;
   timerState.lastTick = now;
   renderTimerUI();
-}
+};
 
-function togglePauseTimer() {
+window.togglePauseTimer = function() {
   if (!timerState.running) return;
   timerState.paused = !timerState.paused;
   if (!timerState.paused) {
@@ -620,9 +650,9 @@ function togglePauseTimer() {
   }
   document.getElementById("pauseBtn").textContent = timerState.paused ? "Resume" : "Pause";
   renderTimerUI();
-}
+};
 
-function undoLastTurn() {
+window.undoLastTurn = function() {
   if (timerState.moves.length === 0) return;
   const last = timerState.moves.shift();
   const mode = document.getElementById("timerMode").value;
@@ -635,7 +665,7 @@ function undoLastTurn() {
   timerState.turnStartTime = Date.now();
   timerState.lastTick = Date.now();
   renderTimerUI();
-}
+};
 
 function renderTimerUI() {
   const active = timerState.players[timerState.activeIdx];
@@ -662,7 +692,6 @@ function renderTimerUI() {
     : "0.0";
   document.getElementById("currentMoveDuration").textContent = `Current turn: ${curSec}s • Tap anywhere here when turn ends`;
 
-  // Standings
   const statsList = document.getElementById("playerStatsList");
   const mode = document.getElementById("timerMode").value;
   const initialMs = Number(document.getElementById("countdownMinutes").value || 25) * 60 * 1000;
@@ -682,7 +711,6 @@ function renderTimerUI() {
     `;
   }).join("");
 
-  // Move History
   document.getElementById("totalMovesBadge").textContent = `${timerState.moves.length} moves`;
   const log = document.getElementById("moveHistoryLog");
   if (timerState.moves.length === 0) {
@@ -697,17 +725,15 @@ function renderTimerUI() {
   }
 }
 
-// ==================== 3. INDEXEDDB STORAGE + SAMPLE MATCHES ====================
+// ==================== 3. HYBRID STORAGE (CLOUD FIRESTORE + LOCAL INDEXEDDB) ====================
 const DB_NAME = "WingspanCompanionDB";
 const DB_VERSION = 1;
 const STORE_NAME = "matches";
-let dbInstance = null;
+let dbLocal = null;
 let matchesCache = [];
 let pendingScreenshots = [];
 
-const SAMPLE_MATCHES = [];
-
-function initDB() {
+function initLocalDB() {
   return new Promise(resolve => {
     try {
       const req = indexedDB.open(DB_NAME, DB_VERSION);
@@ -718,62 +744,139 @@ function initDB() {
         }
       };
       req.onsuccess = e => {
-        dbInstance = e.target.result;
-        document.getElementById("storageStatusBadge").textContent = "Saved Locally (IndexedDB)";
-        resolve(dbInstance);
+        dbLocal = e.target.result;
+        resolve(dbLocal);
       };
-      req.onerror = () => {
-        document.getElementById("storageStatusBadge").textContent = "Session Memory Mode";
-        resolve(null);
-      };
+      req.onerror = () => resolve(null);
     } catch {
       resolve(null);
     }
   });
 }
 
-async function loadAllMatches() {
-  if (!dbInstance) {
-    matchesCache = [...SAMPLE_MATCHES];
-    renderMatchesAndAnalytics();
-    return;
-  }
+function getLocalMatches() {
+  if (!dbLocal) return Promise.resolve([]);
   return new Promise(resolve => {
-    const tx = dbInstance.transaction(STORE_NAME, "readonly");
-    const store = tx.objectStore(STORE_NAME);
-    const req = store.getAll();
-    req.onsuccess = async () => {
-      if (req.result && req.result.length > 0) {
-        matchesCache = req.result.sort((a, b) => b.date.localeCompare(a.date));
-      } else {
-        matchesCache = [...SAMPLE_MATCHES];
-        for (const m of matchesCache) await putMatchInDB(m);
-      }
-      renderMatchesAndAnalytics();
-      resolve();
-    };
+    const tx = dbLocal.transaction(STORE_NAME, "readonly");
+    const req = tx.objectStore(STORE_NAME).getAll();
+    req.onsuccess = () => resolve((req.result || []).sort((a, b) => b.date.localeCompare(a.date)));
+    req.onerror = () => resolve([]);
   });
 }
 
-function putMatchInDB(match) {
-  if (!dbInstance) return Promise.resolve();
+function putLocalMatch(match) {
+  if (!dbLocal) return Promise.resolve();
   return new Promise(resolve => {
-    const tx = dbInstance.transaction(STORE_NAME, "readwrite");
+    const tx = dbLocal.transaction(STORE_NAME, "readwrite");
     tx.objectStore(STORE_NAME).put(match);
     tx.oncomplete = () => resolve();
   });
 }
 
-async function deleteMatch(id) {
-  matchesCache = matchesCache.filter(m => m.id !== id);
-  if (dbInstance) {
-    const tx = dbInstance.transaction(STORE_NAME, "readwrite");
+function deleteLocalMatch(id) {
+  if (!dbLocal) return Promise.resolve();
+  return new Promise(resolve => {
+    const tx = dbLocal.transaction(STORE_NAME, "readwrite");
     tx.objectStore(STORE_NAME).delete(id);
-  }
-  renderMatchesAndAnalytics();
+    tx.oncomplete = () => resolve();
+  });
 }
 
-// ==================== 4. RENDER MATCHES & ANALYTICS ====================
+async function saveMatchRecord(match) {
+  if (currentUser) {
+    const ref = doc(dbCloud, "users", currentUser.uid, "matches", match.id);
+    await setDoc(ref, match);
+  } else {
+    await putLocalMatch(match);
+    matchesCache = await getLocalMatches();
+    renderMatchesAndAnalytics();
+  }
+}
+
+window.deleteMatch = async function(id) {
+  if (!confirm("Delete this match?")) return;
+  if (currentUser) {
+    const ref = doc(dbCloud, "users", currentUser.uid, "matches", id);
+    await deleteDoc(ref);
+  } else {
+    await deleteLocalMatch(id);
+    matchesCache = await getLocalMatches();
+    renderMatchesAndAnalytics();
+  }
+};
+
+window.uploadLocalMatchesToCloud = async function() {
+  if (!currentUser) return;
+  const localItems = await getLocalMatches();
+  if (localItems.length === 0) {
+    alert("No local matches found on this device to upload.");
+    return;
+  }
+  for (const item of localItems) {
+    const ref = doc(dbCloud, "users", currentUser.uid, "matches", item.id);
+    await setDoc(ref, item);
+  }
+  alert(`Synced ${localItems.length} local match(es) to your Google cloud account!`);
+};
+
+// ==================== 4. AUTHENTICATION & LIVE CLOUD LISTENER ====================
+window.handleAuthClick = async function() {
+  if (currentUser) {
+    await signOut(auth);
+  } else {
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (err) {
+      alert("Sign-in error: " + err.message);
+    }
+  }
+};
+
+onAuthStateChanged(auth, async user => {
+  currentUser = user;
+  if (unsubscribeCloud) {
+    unsubscribeCloud();
+    unsubscribeCloud = null;
+  }
+
+  const badge = document.getElementById("storageStatusBadge");
+  const authLabel = document.getElementById("authBtnLabel");
+  const repoSub = document.getElementById("repoSubtitle");
+  const settingsText = document.getElementById("settingsAccountText");
+  const settingsAuthBtn = document.getElementById("settingsAuthBtn");
+  const uploadLocalBtn = document.getElementById("syncLocalToCloudBtn");
+
+  if (user) {
+    badge.textContent = `Synced: ${user.email}`;
+    authLabel.textContent = "Sign Out";
+    repoSub.textContent = `Cloud synced across your devices (${user.displayName || user.email})`;
+    settingsText.textContent = `Signed in as ${user.email}. Your matches sync automatically across all devices.`;
+    settingsAuthBtn.textContent = "Sign Out";
+    uploadLocalBtn.classList.remove("hidden");
+
+    const matchesRef = collection(dbCloud, "users", user.uid, "matches");
+    const q = query(matchesRef, orderBy("date", "desc"));
+    unsubscribeCloud = onSnapshot(q, snapshot => {
+      matchesCache = snapshot.docs.map(d => d.data());
+      renderMatchesAndAnalytics();
+    }, err => {
+      console.error("Firestore sync error:", err);
+      badge.textContent = "Cloud Sync Error (Check Rules)";
+    });
+  } else {
+    badge.textContent = "Local Device Mode";
+    authLabel.textContent = "Sign In to Sync";
+    repoSub.textContent = "Local only — Sign in with Google to sync across devices";
+    settingsText.textContent = "Not signed in. Matches are currently saved only on this device.";
+    settingsAuthBtn.textContent = "Sign in with Google";
+    uploadLocalBtn.classList.add("hidden");
+
+    matchesCache = await getLocalMatches();
+    renderMatchesAndAnalytics();
+  }
+});
+
+// ==================== 5. RENDER MATCHES & ANALYTICS ====================
 function renderMatchesAndAnalytics() {
   renderMatchesList();
   renderAnalytics();
@@ -788,7 +891,7 @@ function renderMatchesList() {
 
   container.innerHTML = matchesCache.map(m => {
     const badgeColor = m.result === "Win" ? "bg-emerald-100 text-emerald-800" : m.result === "Tie" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700";
-    const s = m.scores;
+    const s = m.scores || {};
     return `
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
         <div class="flex justify-between items-start">
@@ -808,14 +911,13 @@ function renderMatchesList() {
           </div>
         </div>
 
-        <!-- Score Chips -->
         <div class="grid grid-cols-7 gap-1 bg-slate-50 p-2 rounded-xl text-center text-[11px]">
-          <div><span class="text-slate-400 block">Birds</span><strong>${s.birds}</strong></div>
-          <div><span class="text-slate-400 block">Bonus</span><strong>${s.bonus}</strong></div>
-          <div><span class="text-slate-400 block">Goals</span><strong>${s.goals}</strong></div>
-          <div><span class="text-slate-400 block">Eggs</span><strong>${s.eggs}</strong></div>
-          <div><span class="text-slate-400 block">Cache</span><strong>${s.cached}</strong></div>
-          <div><span class="text-slate-400 block">Tucks</span><strong>${s.tucks}</strong></div>
+          <div><span class="text-slate-400 block">Birds</span><strong>${s.birds || 0}</strong></div>
+          <div><span class="text-slate-400 block">Bonus</span><strong>${s.bonus || 0}</strong></div>
+          <div><span class="text-slate-400 block">Goals</span><strong>${s.goals || 0}</strong></div>
+          <div><span class="text-slate-400 block">Eggs</span><strong>${s.eggs || 0}</strong></div>
+          <div><span class="text-slate-400 block">Cache</span><strong>${s.cached || 0}</strong></div>
+          <div><span class="text-slate-400 block">Tucks</span><strong>${s.tucks || 0}</strong></div>
           <div><span class="text-slate-400 block">Nectar</span><strong>${s.nectar || 0}</strong></div>
         </div>
 
@@ -825,7 +927,6 @@ function renderMatchesList() {
           </div>
         ` : ""}
 
-        <!-- Played Birds -->
         ${m.birds && m.birds.length ? `
           <div class="space-y-1.5">
             <div class="text-[11px] font-bold uppercase text-slate-400">Birds Played (${m.birds.length})</div>
@@ -847,7 +948,6 @@ function renderMatchesList() {
           </div>
         ` : ""}
 
-        <!-- Screenshots -->
         ${m.screenshots && m.screenshots.length ? `
           <div class="flex gap-2 overflow-x-auto pt-1">
             ${m.screenshots.map(src => `
@@ -864,8 +964,8 @@ function renderAnalytics() {
   const total = matchesCache.length;
   const wins = matchesCache.filter(m => m.result === "Win").length;
   const winRate = total ? Math.round((wins / total) * 100) : 0;
-  const avgScore = total ? (matchesCache.reduce((sum, m) => sum + m.totalScore, 0) / total).toFixed(1) : "0";
-  const highScore = total ? Math.max(...matchesCache.map(m => m.totalScore)) : 0;
+  const avgScore = total ? (matchesCache.reduce((sum, m) => sum + (m.totalScore || 0), 0) / total).toFixed(1) : "0";
+  const highScore = total ? Math.max(...matchesCache.map(m => m.totalScore || 0)) : 0;
 
   document.getElementById("analyticsKpiGrid").innerHTML = `
     <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm">
@@ -886,7 +986,6 @@ function renderAnalytics() {
     </div>
   `;
 
-  // Category Averages
   const cats = [
     { key: "birds", label: "Birds", color: "bg-emerald-600" },
     { key: "tucks", label: "Tucked Cards", color: "bg-sky-600" },
@@ -898,7 +997,7 @@ function renderAnalytics() {
   ];
   const catContainer = document.getElementById("categoryBarsContainer");
   catContainer.innerHTML = cats.map(c => {
-    const avg = total ? (matchesCache.reduce((s, m) => s + (m.scores[c.key] || 0), 0) / total) : 0;
+    const avg = total ? (matchesCache.reduce((s, m) => s + ((m.scores && m.scores[c.key]) || 0), 0) / total) : 0;
     const pct = Math.min(100, (avg / 50) * 100);
     return `
       <div class="space-y-1">
@@ -913,11 +1012,11 @@ function renderAnalytics() {
     `;
   }).join("");
 
-  // Bird Aggregation
   const birdMap = {};
   matchesCache.forEach(m => {
     (m.birds || []).forEach(b => {
-      const key = b.name.trim();
+      const key = (b.name || "").trim();
+      if (!key) return;
       if (!birdMap[key]) birdMap[key] = { name: key, count: 0, cached: 0, tucks: 0, eggs: 0 };
       birdMap[key].count += 1;
       birdMap[key].cached += Number(b.cachedCount || 0);
@@ -943,15 +1042,15 @@ function renderAnalytics() {
   }
 }
 
-// ==================== 5. LOG NEW MATCH + GEMINI SCREENSHOT PARSER ====================
-function openNewMatchModal() {
+// ==================== 6. LOG NEW MATCH + GEMINI SCREENSHOT PARSER ====================
+window.openNewMatchModal = function() {
   pendingScreenshots = [];
   document.getElementById("matchScreenshotsInput").value = "";
   document.getElementById("screenshotPreviewRow").innerHTML = "";
   document.getElementById("uploadedCountBadge").textContent = "0 images attached";
   document.getElementById("aiParseStatus").classList.add("hidden");
   document.getElementById("mDate").value = new Date().toISOString().split("T")[0];
-  document.getElementById("mPlayer").value = "You";
+  document.getElementById("mPlayer").value = currentUser?.displayName?.split(" ")[0] || "You";
   document.getElementById("mResult").value = "Win";
   ["sBirds", "sBonus", "sGoals", "sEggs", "sCached", "sTucks", "sNectar"].forEach(id => document.getElementById(id).value = 0);
   document.getElementById("mBonusCards").value = "";
@@ -959,19 +1058,19 @@ function openNewMatchModal() {
   addBirdFormRow();
   recalcModalTotal();
   document.getElementById("newMatchModal").classList.remove("hidden");
-}
+};
 
-function closeNewMatchModal() {
+window.closeNewMatchModal = function() {
   document.getElementById("newMatchModal").classList.add("hidden");
-}
+};
 
-function recalcModalTotal() {
+window.recalcModalTotal = function() {
   const ids = ["sBirds", "sBonus", "sGoals", "sEggs", "sCached", "sTucks", "sNectar"];
   const sum = ids.reduce((acc, id) => acc + Number(document.getElementById(id).value || 0), 0);
   document.getElementById("mTotalScorePreview").textContent = sum;
-}
+};
 
-function addBirdFormRow(data = {}) {
+window.addBirdFormRow = function(data = {}) {
   const container = document.getElementById("birdFormRows");
   const row = document.createElement("div");
   row.className = "bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2 relative";
@@ -999,7 +1098,7 @@ function addBirdFormRow(data = {}) {
     </div>
   `;
   container.appendChild(row);
-}
+};
 
 function compressImageFile(file) {
   return new Promise(resolve => {
@@ -1008,13 +1107,13 @@ function compressImageFile(file) {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement("canvas");
-        const maxW = 1200;
+        const maxW = 900;
         const scale = Math.min(1, maxW / img.width);
         canvas.width = img.width * scale;
         canvas.height = img.height * scale;
         const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.82));
+        resolve(canvas.toDataURL("image/jpeg", 0.72));
       };
       img.src = e.target.result;
     };
@@ -1022,7 +1121,7 @@ function compressImageFile(file) {
   });
 }
 
-async function handleScreenshotUpload(event) {
+window.handleScreenshotUpload = async function(event) {
   const files = Array.from(event.target.files || []);
   for (const file of files) {
     const dataUrl = await compressImageFile(file);
@@ -1031,9 +1130,9 @@ async function handleScreenshotUpload(event) {
   document.getElementById("uploadedCountBadge").textContent = `${pendingScreenshots.length} image(s) attached`;
   const row = document.getElementById("screenshotPreviewRow");
   row.innerHTML = pendingScreenshots.map(src => `<img src="${src}" class="h-14 w-20 object-cover rounded-lg border border-emerald-300" />`).join("");
-}
+};
 
-async function autoFillFromScreenshots() {
+window.autoFillFromScreenshots = async function() {
   const apiKey = localStorage.getItem("wingspan_gemini_api_key");
   const statusEl = document.getElementById("aiParseStatus");
 
@@ -1108,7 +1207,6 @@ Return ONLY raw valid JSON with no markdown code fences.`;
     return;
   }
 
-  // Populate form fields for user review/editing
   if (parsedData.player) document.getElementById("mPlayer").value = parsedData.player;
   if (parsedData.result) document.getElementById("mResult").value = parsedData.result;
   if (parsedData.scores) {
@@ -1131,9 +1229,9 @@ Return ONLY raw valid JSON with no markdown code fences.`;
   }
 
   statusEl.textContent = "✅ Auto-filled! Review or correct any fields below, then tap Save Match.";
-}
+};
 
-async function saveNewMatch() {
+window.saveNewMatch = async function() {
   const scores = {
     birds: Number(document.getElementById("sBirds").value || 0),
     bonus: Number(document.getElementById("sBonus").value || 0),
@@ -1166,6 +1264,12 @@ async function saveNewMatch() {
     });
   });
 
+  // Keep payload under Firestore's 1MB document limit when syncing to cloud
+  let safeScreenshots = [...pendingScreenshots];
+  while (safeScreenshots.length > 0 && JSON.stringify(safeScreenshots).length > 850000) {
+    safeScreenshots.pop();
+  }
+
   const newMatch = {
     id: "match-" + Date.now(),
     date: document.getElementById("mDate").value || new Date().toISOString().split("T")[0],
@@ -1175,16 +1279,18 @@ async function saveNewMatch() {
     totalScore,
     bonusCards,
     birds,
-    screenshots: [...pendingScreenshots]
+    screenshots: safeScreenshots
   };
 
-  matchesCache.unshift(newMatch);
-  await putMatchInDB(newMatch);
-  renderMatchesAndAnalytics();
-  closeNewMatchModal();
-}
+  try {
+    await saveMatchRecord(newMatch);
+    closeNewMatchModal();
+  } catch (err) {
+    alert("Error saving match: " + err.message);
+  }
+};
 
-// ==================== 6. CSV & JSON EXPORTS ====================
+// ==================== 7. CSV & JSON EXPORTS ====================
 function downloadFile(filename, content, mimeType) {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
@@ -1195,7 +1301,7 @@ function downloadFile(filename, content, mimeType) {
   URL.revokeObjectURL(url);
 }
 
-function exportMatchesCSV() {
+window.exportMatchesCSV = function() {
   const headers = ["Match_ID", "Date", "Player", "Result", "Total_Score", "Birds", "Bonus_Cards_Pts", "Round_Goals", "Eggs", "Cached_Food", "Tucked_Cards", "Nectar", "Bonus_Card_Names", "Birds_Played_Count"];
   const rows = matchesCache.map(m => [
     m.id,
@@ -1214,9 +1320,9 @@ function exportMatchesCSV() {
     (m.birds || []).length
   ].join(","));
   downloadFile(`wingspan-matches-${new Date().toISOString().split("T")[0]}.csv`, [headers.join(","), ...rows].join("\n"), "text/csv;charset=utf-8;");
-}
+};
 
-function exportBirdsCSV() {
+window.exportBirdsCSV = function() {
   const headers = ["Match_ID", "Date", "Player", "Result", "Bird_Name", "Habitat", "Cached_Food_Detail", "Cached_Food_Count", "Tucked_Cards", "Eggs"];
   const rows = [];
   matchesCache.forEach(m => {
@@ -1236,13 +1342,13 @@ function exportBirdsCSV() {
     });
   });
   downloadFile(`wingspan-birds-${new Date().toISOString().split("T")[0]}.csv`, [headers.join(","), ...rows].join("\n"), "text/csv;charset=utf-8;");
-}
+};
 
-function exportFullJSON() {
+window.exportFullJSON = function() {
   downloadFile(`wingspan-backup-${new Date().toISOString().split("T")[0]}.json`, JSON.stringify(matchesCache, null, 2), "application/json");
-}
+};
 
-async function importFullJSON(event) {
+window.importFullJSON = async function(event) {
   const file = event.target.files?.[0];
   if (!file) return;
   const text = await file.text();
@@ -1250,38 +1356,37 @@ async function importFullJSON(event) {
     const imported = JSON.parse(text);
     if (!Array.isArray(imported)) throw new Error("Invalid backup format");
     for (const m of imported) {
-      await putMatchInDB(m);
+      await saveMatchRecord(m);
     }
-    await loadAllMatches();
-    alert(`Successfully restored ${imported.length} match(es)!`);
+    alert(`Successfully imported ${imported.length} match(es)!`);
   } catch (err) {
     alert("Could not import backup file: " + err.message);
   }
-}
+};
 
-// ==================== 7. SETTINGS, TABS & LIGHTBOX ====================
-function openSettingsModal() {
+// ==================== 8. SETTINGS, TABS & LIGHTBOX ====================
+window.openSettingsModal = function() {
   document.getElementById("geminiApiKeyInput").value = localStorage.getItem("wingspan_gemini_api_key") || "";
   document.getElementById("settingsModal").classList.remove("hidden");
-}
+};
 
-function closeSettingsModal() {
+window.closeSettingsModal = function() {
   document.getElementById("settingsModal").classList.add("hidden");
-}
+};
 
-function saveGeminiApiKey() {
+window.saveGeminiApiKey = function() {
   const key = document.getElementById("geminiApiKeyInput").value.trim();
   if (key) localStorage.setItem("wingspan_gemini_api_key", key);
   else localStorage.removeItem("wingspan_gemini_api_key");
   updateApiKeyBadge();
   closeSettingsModal();
-}
+};
 
-function clearGeminiApiKey() {
+window.clearGeminiApiKey = function() {
   localStorage.removeItem("wingspan_gemini_api_key");
   document.getElementById("geminiApiKeyInput").value = "";
   updateApiKeyBadge();
-}
+};
 
 function updateApiKeyBadge() {
   const hasKey = Boolean(localStorage.getItem("wingspan_gemini_api_key"));
@@ -1290,17 +1395,17 @@ function updateApiKeyBadge() {
   dot.title = hasKey ? "AI Key Configured" : "AI Key Not Set";
 }
 
-function switchTab(tabName) {
+window.switchTab = function(tabName) {
   ["time", "timer", "matches", "analytics"].forEach(t => {
     document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tabName);
     document.getElementById(`nav-${t}`).classList.toggle("active", t === tabName);
   });
-}
+};
 
-function openLightbox(src) {
+window.openLightbox = function(src) {
   document.getElementById("lightboxImg").src = src;
   document.getElementById("lightboxModal").classList.remove("hidden");
-}
+};
 
 // ==================== INIT ====================
 (async function initApp() {
@@ -1311,8 +1416,9 @@ function openLightbox(src) {
   convertWingspanToLocal();
   setupPlayers();
   updateApiKeyBadge();
-  await initDB();
-  await loadAllMatches();
+  await initLocalDB();
+  matchesCache = await getLocalMatches();
+  renderMatchesAndAnalytics();
 })();
 </script>
 </body>
