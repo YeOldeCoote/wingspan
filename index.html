@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta id="themeColorMeta" name="theme-color" content="#1e3a2f" />
+  <meta id="themeColorMeta" name="theme-color" content="#3b5769" />
   <link rel="manifest" href="./manifest.json" />
   <title>Wingspan Companion</title>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -175,6 +175,19 @@
       background-color: var(--nav-active-bg);
     }
 
+    @media (hover: hover) {
+      .tab-btn:not(.active):hover {
+        color: var(--nav-active-text);
+        background-color: var(--nav-active-bg);
+      }
+      .tab-btn svg {
+        transition: transform 0.16s ease;
+      }
+      .tab-btn:hover svg {
+        transform: translateY(-1px) scale(1.06);
+      }
+    }
+
     .landing-card {
       transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
@@ -231,13 +244,15 @@
     <!-- ==================== LANDING PAGE (2x2 HOME GRID) ==================== -->
     <section id="tab-home" class="space-y-4">
       <!-- Welcome Banner -->
-      <div class="welcome-banner rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4">
-        <div>
-          <span class="welcome-kicker text-[11px] uppercase tracking-widest font-bold">Tabletop & Digital Toolkit</span>
-          <h2 class="welcome-title text-xl sm:text-2xl font-extrabold mt-0.5 tracking-tight">Welcome to Wingspan Companion</h2>
-          <p class="welcome-sub text-xs sm:text-sm mt-1">Track bird-block time across timezones, pace multiplayer turns, and archive your scores.</p>
+      <div class="welcome-banner rounded-2xl p-4 sm:p-5 space-y-1">
+        <span class="welcome-kicker text-[11px] uppercase tracking-widest font-bold block">Tabletop & Digital Toolkit</span>
+        <div class="flex items-center gap-3">
+          <span class="text-2xl sm:text-3xl select-none shrink-0">🦉</span>
+          <div class="min-w-0">
+            <h2 class="welcome-title text-xl sm:text-2xl font-extrabold tracking-tight leading-snug">Welcome to Wingspan Companion</h2>
+            <p class="welcome-sub text-xs sm:text-sm mt-0.5">Track bird-block time across timezones, pace multiplayer turns, and archive your scores.</p>
+          </div>
         </div>
-        <span class="text-4xl sm:text-5xl select-none shrink-0">🦉</span>
       </div>
 
       <!-- 2x2 Grid -->
