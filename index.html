@@ -14,12 +14,18 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: #f4f6f3;
       color: #1c2822;
-      padding-bottom: 84px;
+      padding-bottom: 88px;
     }
     .tab-btn.active {
       color: #1e3a2f;
       border-top: 3px solid #1e3a2f;
       background-color: #eaf0ec;
+    }
+    .landing-card {
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .landing-card:active {
+      transform: scale(0.97);
     }
     ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
@@ -27,21 +33,23 @@
 </head>
 <body>
 
-  <!-- Top Header -->
+  <!-- ==================== TOP HEADER ==================== -->
   <header class="bg-[#1e3a2f] text-white px-4 py-3 sticky top-0 z-30 shadow-md flex items-center justify-between gap-2">
-    <button onclick="switchTab('home')" class="text-left min-w-0 group focus:outline-none">
+    <button type="button" onclick="switchTab('home')" title="Return to Home Screen" class="text-left min-w-0 group focus:outline-none">
       <h1 class="text-base sm:text-lg font-bold tracking-tight flex items-center gap-1.5 truncate group-hover:text-emerald-200 transition">
         <span>🪶</span> Wingspan Companion
       </h1>
-      <p class="text-[11px] text-emerald-200/80 truncate" id="storageStatusBadge">Local Device Mode</p>
+      <p class="text-[11px] text-emerald-200/80 truncate" id="storageStatusBadge">Local Device Mode • Tap for Home</p>
     </button>
 
     <div class="flex items-center gap-2 shrink-0">
+      <!-- Auth Button -->
       <button id="authActionBtn" onclick="handleAuthClick()" class="bg-white text-[#1e3a2f] hover:bg-emerald-50 text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1.5">
         <span>☁️</span>
         <span id="authBtnLabel">Sign In to Sync</span>
       </button>
 
+      <!-- Settings Button -->
       <button onclick="openSettingsModal()" title="Settings" class="flex items-center gap-1 bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-600/50 text-xs font-semibold p-2 rounded-lg transition relative">
         <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
         <span id="apiKeyDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
@@ -51,65 +59,70 @@
 
   <main class="max-w-2xl mx-auto p-4 space-y-5">
 
-    <!-- ==================== TAB 0: 2x2 LANDING PAGE ==================== -->
-    <section id="tab-home" class="space-y-4 pt-1">
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center justify-between">
+    <!-- ==================== LANDING PAGE (2x2 HOME GRID) ==================== -->
+    <section id="tab-home" class="space-y-5">
+      <!-- Welcome Banner -->
+      <div class="bg-gradient-to-br from-[#1e3a2f] to-[#2c5343] text-white rounded-2xl p-5 shadow-lg flex items-center justify-between gap-4">
         <div>
-          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Welcome Back</p>
-          <h2 class="text-lg font-extrabold text-slate-800">Choose a Tool</h2>
+          <span class="text-[11px] uppercase tracking-widest text-emerald-200 font-bold">Tabletop & Digital Toolkit</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold mt-0.5 tracking-tight">Welcome to Wingspan Companion</h2>
+          <p class="text-xs sm:text-sm text-emerald-100/90 mt-1">Track bird-block time across timezones, pace multiplayer turns, and archive your scores.</p>
         </div>
-        <span id="homeLivePill" class="text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-full">
-          🦅 --
-        </span>
+        <span class="text-4xl sm:text-5xl shrink-0">🦉</span>
       </div>
 
-      <div class="grid grid-cols-2 gap-3.5">
-        <button onclick="switchTab('time')"
-          class="bg-gradient-to-br from-[#1e3a2f] to-[#2c5343] text-white rounded-2xl p-5 text-left shadow-md hover:shadow-lg transition active:scale-[0.98] flex flex-col justify-between min-h-[168px]">
-          <div class="flex justify-between items-start">
-            <span class="text-3xl" id="homeCardBirdIcon">🦅</span>
-            <span class="text-[10px] uppercase tracking-wider bg-white/15 px-2 py-0.5 rounded-full font-semibold">Live</span>
+      <!-- 2x2 Grid of Large Tactile Navigation Cards -->
+      <div class="grid grid-cols-2 gap-3.5 sm:gap-4">
+        <!-- Card 1: Time (Live Current WS Time) -->
+        <button type="button" onclick="switchTab('time')"
+          class="landing-card bg-white hover:bg-emerald-50/40 border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm hover:shadow-md text-left flex flex-col justify-between min-h-[168px] sm:min-h-[188px]">
+          <div class="flex items-start justify-between w-full">
+            <span id="homeCardBirdIcon" class="text-3xl sm:text-4xl">🦩</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Live WS</span>
           </div>
-          <div class="mt-4">
-            <div class="text-base sm:text-lg font-extrabold leading-tight">Wingspan Time</div>
-            <div id="homeCardWsTime" class="text-xs sm:text-sm font-bold text-emerald-200 mt-1">--</div>
-            <div class="text-[11px] text-emerald-100/75 mt-0.5">Clock & 24h converter</div>
-          </div>
-        </button>
-
-        <button onclick="switchTab('timer')"
-          class="bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl p-5 text-left shadow-sm hover:shadow-md transition active:scale-[0.98] flex flex-col justify-between min-h-[168px]">
-          <div class="flex justify-between items-start">
-            <span class="text-3xl">⏱️</span>
-            <span class="text-[10px] uppercase tracking-wider bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold">2–5 Players</span>
-          </div>
-          <div class="mt-4">
-            <div class="text-base sm:text-lg font-extrabold text-slate-800 leading-tight">Turn Timer</div>
-            <div class="text-xs text-slate-500 mt-1">Chess-style pace clock & turn history</div>
+          <div class="mt-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Time</div>
+            <div id="homeCardWsTime" class="text-lg sm:text-xl font-extrabold text-[#1e3a2f] leading-tight mt-0.5">--</div>
+            <p class="text-[11px] sm:text-xs text-slate-500 mt-1 leading-snug">Timezone-synced bird clock & converter</p>
           </div>
         </button>
 
-        <button onclick="switchTab('matches')"
-          class="bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl p-5 text-left shadow-sm hover:shadow-md transition active:scale-[0.98] flex flex-col justify-between min-h-[168px]">
-          <div class="flex justify-between items-start">
-            <span class="text-3xl">📸</span>
-            <span id="homeMatchCountBadge" class="text-[10px] uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">0 Logged</span>
+        <!-- Card 2: Turn Timer -->
+        <button type="button" onclick="switchTab('timer')"
+          class="landing-card bg-white hover:bg-emerald-50/40 border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm hover:shadow-md text-left flex flex-col justify-between min-h-[168px] sm:min-h-[188px]">
+          <div class="flex items-start justify-between w-full">
+            <span class="text-3xl sm:text-4xl">⏱️</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">Clock</span>
           </div>
-          <div class="mt-4">
-            <div class="text-base sm:text-lg font-extrabold text-slate-800 leading-tight">Matches</div>
-            <div class="text-xs text-slate-500 mt-1">All players, AI parser & editable logs</div>
+          <div class="mt-3">
+            <div class="text-lg sm:text-xl font-extrabold text-[#1e3a2f] leading-tight">Turn Timer</div>
+            <p class="text-[11px] sm:text-xs text-slate-500 mt-1 leading-snug">Multi-player chess clock & pace tracker</p>
           </div>
         </button>
 
-        <button onclick="switchTab('analytics')"
-          class="bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl p-5 text-left shadow-sm hover:shadow-md transition active:scale-[0.98] flex flex-col justify-between min-h-[168px]">
-          <div class="flex justify-between items-start">
-            <span class="text-3xl">📈</span>
-            <span class="text-[10px] uppercase tracking-wider bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full font-bold">CSV / Stats</span>
+        <!-- Card 3: Matches -->
+        <button type="button" onclick="switchTab('matches')"
+          class="landing-card bg-white hover:bg-emerald-50/40 border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm hover:shadow-md text-left flex flex-col justify-between min-h-[168px] sm:min-h-[188px]">
+          <div class="flex items-start justify-between w-full">
+            <span class="text-3xl sm:text-4xl">📸</span>
+            <span id="homeMatchCountBadge" class="text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">0 Logged</span>
           </div>
-          <div class="mt-4">
-            <div class="text-base sm:text-lg font-extrabold text-slate-800 leading-tight">Analytics</div>
-            <div class="text-xs text-slate-500 mt-1">Player filter, bird stats & CSV export</div>
+          <div class="mt-3">
+            <div class="text-lg sm:text-xl font-extrabold text-[#1e3a2f] leading-tight">Matches</div>
+            <p class="text-[11px] sm:text-xs text-slate-500 mt-1 leading-snug">All-player scorecards, boards & AI screenshot reader</p>
+          </div>
+        </button>
+
+        <!-- Card 4: Analytics -->
+        <button type="button" onclick="switchTab('analytics')"
+          class="landing-card bg-white hover:bg-emerald-50/40 border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm hover:shadow-md text-left flex flex-col justify-between min-h-[168px] sm:min-h-[188px]">
+          <div class="flex items-start justify-between w-full">
+            <span class="text-3xl sm:text-4xl">📈</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-800 px-2 py-0.5 rounded-full">Stats</span>
+          </div>
+          <div class="mt-3">
+            <div class="text-lg sm:text-xl font-extrabold text-[#1e3a2f] leading-tight">Analytics</div>
+            <p class="text-[11px] sm:text-xs text-slate-500 mt-1 leading-snug">Win rates, category averages & CSV export</p>
           </div>
         </button>
       </div>
@@ -117,6 +130,13 @@
 
     <!-- ==================== TAB 1: WINGSPAN TIME ==================== -->
     <section id="tab-time" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <button type="button" onclick="switchTab('home')" class="text-xs font-bold text-[#1e3a2f] bg-white border border-slate-200 px-3 py-1.5 rounded-lg shadow-sm hover:bg-slate-50">
+          ← Home
+        </button>
+        <span class="text-xs font-semibold text-slate-400">Wingspan 24-Hour Clock (UTC-Synced)</span>
+      </div>
+
       <div class="bg-gradient-to-br from-[#1e3a2f] to-[#2c5343] text-white rounded-2xl p-5 shadow-lg">
         <div class="flex justify-between items-start">
           <div>
@@ -139,7 +159,7 @@
             <input type="time" id="convLocalInput" value="18:30" oninput="convertLocalToWingspan()"
               class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium bg-white focus:outline-none focus:border-emerald-700" />
             <div class="mt-2 text-sm">
-              Result: <span id="convLocalResult" class="font-bold text-emerald-800">Albatross 1 (:30)</span>
+              Result: <span id="convLocalResult" class="font-bold text-emerald-800">--</span>
             </div>
           </div>
 
@@ -165,14 +185,17 @@
               </select>
             </div>
             <div class="mt-2 text-sm">
-              Hour: <span id="convWingspanResult" class="font-bold text-emerald-800">6:00 PM – 6:59 PM</span>
+              Hour: <span id="convWingspanResult" class="font-bold text-emerald-800">--</span>
             </div>
           </div>
         </div>
       </div>
 
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
-        <h2 class="font-bold text-slate-800 text-base mb-3">24-Hour Wingspan Timetable</h2>
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="font-bold text-slate-800 text-base">24-Hour Wingspan Timetable</h2>
+          <span id="timetableTzBadge" class="text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full">Local Time</span>
+        </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
@@ -191,9 +214,16 @@
 
     <!-- ==================== TAB 2: TURN TIMER ==================== -->
     <section id="tab-timer" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <button type="button" onclick="switchTab('home')" class="text-xs font-bold text-[#1e3a2f] bg-white border border-slate-200 px-3 py-1.5 rounded-lg shadow-sm hover:bg-slate-50">
+          ← Home
+        </button>
+        <span class="text-xs font-semibold text-slate-400">Turn Timer</span>
+      </div>
+
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="font-bold text-slate-800 text-base">Turn Timer Setup</h2>
+          <h2 class="font-bold text-slate-800 text-base">Turn Clock Setup</h2>
           <div class="flex items-center gap-2 text-xs">
             <select id="timerPlayerCount" onchange="setupPlayers()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold bg-slate-50">
               <option value="2">2 Players</option>
@@ -252,10 +282,17 @@
 
     <!-- ==================== TAB 3: MATCHES & SCREENSHOT REPOSITORY ==================== -->
     <section id="tab-matches" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <button type="button" onclick="switchTab('home')" class="text-xs font-bold text-[#1e3a2f] bg-white border border-slate-200 px-3 py-1.5 rounded-lg shadow-sm hover:bg-slate-50">
+          ← Home
+        </button>
+        <span class="text-xs font-semibold text-slate-400">Match Repository</span>
+      </div>
+
       <div class="flex justify-between items-center">
         <div>
           <h2 class="font-bold text-slate-800 text-lg">Match Repository</h2>
-          <p class="text-xs text-slate-500" id="repoSubtitle">All players, boards & editable scorecards</p>
+          <p class="text-xs text-slate-500" id="repoSubtitle">Sign in to sync across devices</p>
         </div>
         <button onclick="openMatchModal()" class="bg-[#1e3a2f] hover:bg-[#274b3d] text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm flex items-center gap-1.5">
           <span>+</span> Log Match
@@ -267,12 +304,19 @@
 
     <!-- ==================== TAB 4: ANALYTICS & EXPORT ==================== -->
     <section id="tab-analytics" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <button type="button" onclick="switchTab('home')" class="text-xs font-bold text-[#1e3a2f] bg-white border border-slate-200 px-3 py-1.5 rounded-lg shadow-sm hover:bg-slate-50">
+          ← Home
+        </button>
+        <span class="text-xs font-semibold text-slate-400">Stats & Export</span>
+      </div>
+
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
         <h2 class="font-bold text-slate-800 text-base">Spreadsheet Export & Backup</h2>
-        <p class="text-xs text-slate-500">Download clean CSV tables for Excel/Google Sheets (one row per player), or save/restore a JSON backup file.</p>
+        <p class="text-xs text-slate-500">Download clean CSV tables for Excel/Google Sheets, or save/restore a JSON backup file.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button onclick="exportMatchesCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm">
-            <span>📊</span> Export All Players CSV
+            <span>📊</span> Export Matches CSV
           </button>
           <button onclick="exportBirdsCSV()" class="bg-teal-700 hover:bg-teal-800 text-white font-bold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm">
             <span>🐦</span> Export Birds Detail CSV
@@ -285,14 +329,6 @@
             <input type="file" accept=".json" onchange="importFullJSON(event)" class="hidden" />
           </label>
         </div>
-      </div>
-
-      <!-- Player Filter for Analytics -->
-      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex items-center justify-between gap-2">
-        <label class="text-xs font-bold uppercase text-slate-600">Stats Filter:</label>
-        <select id="analyticsPlayerFilter" onchange="renderAnalytics()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 bg-slate-50">
-          <option value="__ALL__">All Players Combined</option>
-        </select>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="analyticsKpiGrid"></div>
@@ -325,25 +361,21 @@
 
   <!-- ==================== BOTTOM NAVIGATION ==================== -->
   <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-lg z-30">
-    <div class="max-w-2xl mx-auto grid grid-cols-5 h-16">
-      <button onclick="switchTab('home')" id="nav-home" class="tab-btn active flex flex-col items-center justify-center text-[11px] font-semibold text-slate-500">
-        <span class="text-base">🏠</span>
-        <span>Home</span>
+    <div class="max-w-2xl mx-auto grid grid-cols-4 h-16">
+      <button onclick="switchTab('time')" id="nav-time" class="tab-btn flex flex-col items-center justify-center text-xs font-semibold text-slate-500 px-1">
+        <span class="text-lg" id="navTimeIcon">🕒</span>
+        <span id="navWsTimeLabel" class="truncate max-w-full">Time</span>
       </button>
-      <button onclick="switchTab('time')" id="nav-time" class="tab-btn flex flex-col items-center justify-center text-[11px] font-semibold text-slate-500 px-0.5">
-        <span class="text-base" id="navBirdIcon">🕒</span>
-        <span id="navWsTimeLabel" class="truncate max-w-full leading-tight">Time</span>
-      </button>
-      <button onclick="switchTab('timer')" id="nav-timer" class="tab-btn flex flex-col items-center justify-center text-[11px] font-semibold text-slate-500">
-        <span class="text-base">⏱️</span>
+      <button onclick="switchTab('timer')" id="nav-timer" class="tab-btn flex flex-col items-center justify-center text-xs font-semibold text-slate-500">
+        <span class="text-lg">⏱️</span>
         <span>Turn Timer</span>
       </button>
-      <button onclick="switchTab('matches')" id="nav-matches" class="tab-btn flex flex-col items-center justify-center text-[11px] font-semibold text-slate-500">
-        <span class="text-base">📸</span>
+      <button onclick="switchTab('matches')" id="nav-matches" class="tab-btn flex flex-col items-center justify-center text-xs font-semibold text-slate-500">
+        <span class="text-lg">📸</span>
         <span>Matches</span>
       </button>
-      <button onclick="switchTab('analytics')" id="nav-analytics" class="tab-btn flex flex-col items-center justify-center text-[11px] font-semibold text-slate-500">
-        <span class="text-base">📈</span>
+      <button onclick="switchTab('analytics')" id="nav-analytics" class="tab-btn flex flex-col items-center justify-center text-xs font-semibold text-slate-500">
+        <span class="text-lg">📈</span>
         <span>Analytics</span>
       </button>
     </div>
@@ -357,6 +389,7 @@
         <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
       </div>
 
+      <!-- Cloud Sync Status -->
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
         <div class="text-xs font-bold uppercase text-slate-600">Cross-Device Cloud Sync</div>
         <p id="settingsAccountText" class="text-xs text-slate-600">Not signed in. Matches are currently saved only on this device.</p>
@@ -370,6 +403,7 @@
         </div>
       </div>
 
+      <!-- Gemini API Key -->
       <div class="space-y-2">
         <label class="block text-xs font-bold uppercase text-slate-600">Google AI Studio API Key (Optional)</label>
         <p class="text-xs text-slate-500 leading-relaxed">
@@ -396,24 +430,48 @@
         <button onclick="closeMatchModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold">&times;</button>
       </div>
 
-      <!-- Step 1: Screenshots + AI Auto-Fill -->
-      <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 space-y-2.5">
-        <div class="flex justify-between items-center">
-          <label class="text-xs font-bold uppercase text-emerald-900">1. Game Screenshots (Scoreboard & Player Mats)</label>
-          <span id="uploadedCountBadge" class="text-[11px] font-semibold text-emerald-700">0 images attached</span>
+      <!-- Step 1: Final Scoreboard Screenshot Upload -->
+      <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 space-y-3">
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center">
+            <label class="text-xs font-bold uppercase text-emerald-950">1. Final Scoreboard Screenshot</label>
+            <span id="scoreboardCountBadge" class="text-[11px] font-semibold text-emerald-700">0 attached</span>
+          </div>
+          <input type="file" id="scoreboardScreenshotInput" accept="image/*" multiple onchange="handleScoreboardUpload(event)"
+            class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-800 file:text-white hover:file:bg-emerald-900" />
+          <div id="scoreboardPreviewRow" class="flex gap-2 overflow-x-auto pt-1"></div>
         </div>
-        <input type="file" id="matchScreenshotsInput" accept="image/*" multiple onchange="handleScreenshotUpload(event)"
-          class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-700 file:text-white hover:file:bg-emerald-800" />
-        <div id="screenshotPreviewRow" class="flex gap-2 overflow-x-auto py-1"></div>
 
+        <!-- Step 2: Number of Players Toggle (1–5) -->
+        <div class="pt-2 border-t border-emerald-200/80 space-y-1.5">
+          <div class="flex justify-between items-center">
+            <label class="text-xs font-bold uppercase text-emerald-950">2. Number of Players</label>
+            <span id="playerCountLabel" class="text-[11px] font-semibold text-emerald-800">2 Players</span>
+          </div>
+          <div id="playerCountToggleGroup" class="grid grid-cols-5 gap-1.5">
+            <button type="button" data-count="1" onclick="setModalPlayerCount(1)" class="p-count-btn py-1.5 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300">1P</button>
+            <button type="button" data-count="2" onclick="setModalPlayerCount(2)" class="p-count-btn py-1.5 rounded-lg text-xs font-bold border transition bg-[#1e3a2f] text-white border-[#1e3a2f]">2P</button>
+            <button type="button" data-count="3" onclick="setModalPlayerCount(3)" class="p-count-btn py-1.5 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300">3P</button>
+            <button type="button" data-count="4" onclick="setModalPlayerCount(4)" class="p-count-btn py-1.5 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300">4P</button>
+            <button type="button" data-count="5" onclick="setModalPlayerCount(5)" class="p-count-btn py-1.5 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300">5P</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Per-Player Board Screenshot Upload Slots -->
+        <div class="pt-2 border-t border-emerald-200/80 space-y-2">
+          <label class="block text-xs font-bold uppercase text-emerald-950">3. Player Board Screenshots (Per Player)</label>
+          <div id="perPlayerUploadSlots" class="space-y-2"></div>
+        </div>
+
+        <!-- AI Auto-Fill Trigger -->
         <button type="button" id="aiParseBtn" onclick="autoFillFromScreenshots()"
           class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition">
-          <span>✨</span> Auto-Fill All Players from Screenshots (AI)
+          <span>✨</span> Auto-Fill All Players & Boards (AI)
         </button>
         <p id="aiParseStatus" class="hidden text-xs text-center font-medium text-indigo-800"></p>
       </div>
 
-      <!-- Step 2: Match Date & Notes -->
+      <!-- Step 4: Match Date & Notes -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <div>
           <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Match Date</label>
@@ -425,11 +483,11 @@
         </div>
       </div>
 
-      <!-- Step 3: All Players Container -->
+      <!-- Step 5: All Players Scorecards -->
       <div class="space-y-3">
         <div class="flex justify-between items-center">
           <label class="text-xs font-bold uppercase text-slate-700">Players & Scorecards</label>
-          <button type="button" onclick="addPlayerCard()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm">
+          <button type="button" onclick="setModalPlayerCount(Math.min(5, modalPlayerCount + 1))" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm">
             + Add Player
           </button>
         </div>
@@ -444,6 +502,18 @@
     </div>
   </div>
 
+  <!-- ==================== CUSTOM MESSAGE / CONFIRMATION MODAL ==================== -->
+  <div id="dialogModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <h3 id="dialogTitle" class="font-bold text-slate-800 text-base">Notice</h3>
+      <p id="dialogMessage" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="dialogCancelBtn" class="hidden px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100">Cancel</button>
+        <button id="dialogConfirmBtn" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#1e3a2f]">OK</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== IMAGE LIGHTBOX MODAL ==================== -->
   <div id="lightboxModal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4">
     <img id="lightboxImg" src="" alt="Screenshot" class="max-w-full max-h-[90vh] rounded-xl shadow-2xl" />
@@ -453,6 +523,38 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+// ==================== CUSTOM DIALOG HELPERS (NO ALERT/CONFIRM) ====================
+function showMessageDialog(message, title = "Wingspan Companion") {
+  return new Promise(resolve => {
+    const modal = document.getElementById("dialogModal");
+    document.getElementById("dialogTitle").textContent = title;
+    document.getElementById("dialogMessage").textContent = message;
+    const cancelBtn = document.getElementById("dialogCancelBtn");
+    const confirmBtn = document.getElementById("dialogConfirmBtn");
+    cancelBtn.classList.add("hidden");
+    confirmBtn.textContent = "OK";
+    confirmBtn.className = "px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#1e3a2f]";
+    confirmBtn.onclick = () => { modal.classList.add("hidden"); resolve(true); };
+    modal.classList.remove("hidden");
+  });
+}
+
+function showConfirmDialog(message, title = "Confirm Action") {
+  return new Promise(resolve => {
+    const modal = document.getElementById("dialogModal");
+    document.getElementById("dialogTitle").textContent = title;
+    document.getElementById("dialogMessage").textContent = message;
+    const cancelBtn = document.getElementById("dialogCancelBtn");
+    const confirmBtn = document.getElementById("dialogConfirmBtn");
+    cancelBtn.classList.remove("hidden");
+    confirmBtn.textContent = "Delete";
+    confirmBtn.className = "px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600";
+    cancelBtn.onclick = () => { modal.classList.add("hidden"); resolve(false); };
+    confirmBtn.onclick = () => { modal.classList.add("hidden"); resolve(true); };
+    modal.classList.remove("hidden");
+  });
+}
 
 // ==================== FIREBASE INITIALIZATION ====================
 const firebaseConfig = {
@@ -464,73 +566,111 @@ const firebaseConfig = {
   appId: "1:55011465713:web:0c9ea458045822e6c50c50"
 };
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const dbCloud = getFirestore(app);
-const googleProvider = new GoogleAuthProvider();
+let app = null;
+let auth = null;
+let dbCloud = null;
+let googleProvider = null;
+
+try {
+  app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  dbCloud = getFirestore(app);
+  googleProvider = new GoogleAuthProvider();
+} catch (err) {
+  console.warn("Firebase init skipped:", err);
+}
 
 let currentUser = null;
 let unsubscribeCloud = null;
-let editingMatchId = null;
 
-// ==================== 1. WINGSPAN TIME ENGINE ====================
+// ==================== 1. WINGSPAN TIME ENGINE (UTC-ANCHORED) ====================
+// Anchored to UTC so every user sees the exact same Wingspan hour simultaneously:
+// 00:00 UTC = Albatross 1 (6:00 PM CST / 7:00 PM CDT in Chicago; 7:00 PM EST / 8:00 PM EDT in Tampa)
+// 01:00 UTC = Albatross 2 (7:00 PM CST / 8:00 PM CDT in Chicago; 8:00 PM EST / 9:00 PM EDT in Tampa)
 const WINGSPAN_SCHEDULE = [
-  { bird: "Albatross", icon: "🕊️", hours: [18, 19, 20] },
-  { bird: "Buzzard",   icon: "🦅", hours: [21, 22, 23] },
-  { bird: "Crow",      icon: "🐦‍⬛", hours: [0, 1, 2] },
-  { bird: "Duck",      icon: "🦆", hours: [3, 4, 5] },
-  { bird: "Eagle",     icon: "🦅", hours: [6, 7, 8] },
-  { bird: "Finch",     icon: "🐤", hours: [9, 10, 11] },
-  { bird: "Goose",     icon: "🪿", hours: [12, 13, 14] },
-  { bird: "Heron",     icon: "🦩", hours: [15, 16, 17] }
+  { bird: "Albatross", icon: "🕊️", utcHours: [0, 1, 2] },
+  { bird: "Buzzard",   icon: "🦅", utcHours: [3, 4, 5] },
+  { bird: "Crow",      icon: "🐦‍⬛", utcHours: [6, 7, 8] },
+  { bird: "Duck",      icon: "🦆", utcHours: [9, 10, 11] },
+  { bird: "Eagle",     icon: "🦅", utcHours: [12, 13, 14] },
+  { bird: "Finch",     icon: "🐤", utcHours: [15, 16, 17] },
+  { bird: "Goose",     icon: "🪿", utcHours: [18, 19, 20] },
+  { bird: "Heron",     icon: "🦩", utcHours: [21, 22, 23] }
 ];
 
 function format12Hour(h) {
-  const period = h >= 12 ? "PM" : "AM";
-  const hr12 = h % 12 === 0 ? 12 : h % 12;
+  const normalized = ((h % 24) + 24) % 24;
+  const period = normalized >= 12 ? "PM" : "AM";
+  const hr12 = normalized % 12 === 0 ? 12 : normalized % 12;
   return `${hr12}:00 ${period}`;
 }
 
-function getWingspanFromHour(hour, minute = 0) {
+function getLocalTimezoneShort() {
+  try {
+    const parts = new Intl.DateTimeFormat([], { timeZoneName: "short" }).formatToParts(new Date());
+    return parts.find(p => p.type === "timeZoneName")?.value || "Local";
+  } catch {
+    return "Local";
+  }
+}
+
+// Convert a UTC hour (0-23) to the user's current local hour (0-23) including DST
+function utcHourToLocalHour(utcHour, refDate = new Date()) {
+  const d = new Date(Date.UTC(refDate.getUTCFullYear(), refDate.getUTCMonth(), refDate.getUTCDate(), utcHour, 0, 0));
+  return d.getHours();
+}
+
+// Convert a user's local hour (0-23) to the corresponding UTC hour (0-23) including DST
+function localHourToUtcHour(localHour, refDate = new Date()) {
+  const d = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate(), localHour, 0, 0);
+  return d.getUTCHours();
+}
+
+function getWingspanFromUtcHour(utcHour, minute = 0, refDate = new Date()) {
   for (const entry of WINGSPAN_SCHEDULE) {
-    const idx = entry.hours.indexOf(hour);
+    const idx = entry.utcHours.indexOf(utcHour);
     if (idx !== -1) {
       const mm = String(minute).padStart(2, "0");
+      const localStart = utcHourToLocalHour(entry.utcHours[0], refDate);
+      const localEnd = (utcHourToLocalHour(entry.utcHours[2], refDate) + 1) % 24;
       return {
         bird: entry.bird,
         icon: entry.icon,
         slot: idx + 1,
         shortLabel: `${entry.bird} ${idx + 1}`,
         label: `${entry.bird} ${idx + 1} (:${mm})`,
-        range: `${format12Hour(entry.hours[0])} – ${format12Hour((entry.hours[2] + 1) % 24)}`
+        range: `${format12Hour(localStart)} – ${format12Hour(localEnd)}`
       };
     }
   }
-  return { bird: "Unknown", icon: "🪶", slot: 1, shortLabel: "Time", label: "--", range: "" };
+  return { bird: "Unknown", icon: "🪶", slot: 1, shortLabel: "WS Time", label: "--", range: "" };
 }
 
 function updateLiveClock() {
   const now = new Date();
-  const ws = getWingspanFromHour(now.getHours(), now.getMinutes());
+  const ws = getWingspanFromUtcHour(now.getUTCHours(), now.getUTCMinutes(), now);
 
+  // Time Tab elements
   document.getElementById("liveWingspanTime").textContent = ws.label;
   document.getElementById("liveBirdIcon").textContent = ws.icon;
   document.getElementById("liveLocalTime").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   document.getElementById("liveBlockRange").textContent = `${ws.bird} Block: ${ws.range}`;
 
-  document.getElementById("homeLivePill").textContent = `${ws.icon} ${ws.label}`;
-  document.getElementById("homeCardBirdIcon").textContent = ws.icon;
+  // Home 2x2 Landing Card elements
   document.getElementById("homeCardWsTime").textContent = ws.label;
+  document.getElementById("homeCardBirdIcon").textContent = ws.icon;
 
-  document.getElementById("navBirdIcon").textContent = ws.icon;
-  document.getElementById("navWsTimeLabel").textContent = ws.shortLabel;
+  // Bottom Nav Time Tab elements
+  document.getElementById("navTimeIcon").textContent = ws.icon;
+  document.getElementById("navWsTimeLabel").textContent = ws.label;
 }
 
 window.convertLocalToWingspan = function() {
   const val = document.getElementById("convLocalInput").value;
   if (!val) return;
   const [hh, mm] = val.split(":").map(Number);
-  const ws = getWingspanFromHour(hh, mm);
+  const utcHr = localHourToUtcHour(hh);
+  const ws = getWingspanFromUtcHour(utcHr, mm);
   document.getElementById("convLocalResult").textContent = ws.label;
 };
 
@@ -539,20 +679,25 @@ window.convertWingspanToLocal = function() {
   const slotIdx = Number(document.getElementById("convSlotSelect").value);
   const entry = WINGSPAN_SCHEDULE.find(e => e.bird === bird);
   if (!entry) return;
-  const hr = entry.hours[slotIdx];
-  const period = hr >= 12 ? "PM" : "AM";
-  const hr12 = hr % 12 === 0 ? 12 : hr % 12;
-  document.getElementById("convWingspanResult").textContent = `${hr12}:00 ${period} – ${hr12}:59 ${period}`;
+  const utcHr = entry.utcHours[slotIdx];
+  const localHr = utcHourToLocalHour(utcHr);
+  const period = localHr >= 12 ? "PM" : "AM";
+  const hr12 = localHr % 12 === 0 ? 12 : localHr % 12;
+  const tz = getLocalTimezoneShort();
+  document.getElementById("convWingspanResult").textContent = `${hr12}:00 ${period} – ${hr12}:59 ${period} (${tz})`;
 };
 
 function renderTimetable() {
+  const tzBadge = document.getElementById("timetableTzBadge");
+  if (tzBadge) tzBadge.textContent = `Your Timezone (${getLocalTimezoneShort()})`;
+
   const tbody = document.getElementById("timetableBody");
   tbody.innerHTML = WINGSPAN_SCHEDULE.map(row => `
     <tr>
       <td class="py-2 pr-2 font-bold text-slate-800">${row.icon} ${row.bird}</td>
-      <td class="py-2 px-2 text-slate-600">${format12Hour(row.hours[0])}</td>
-      <td class="py-2 px-2 text-slate-600">${format12Hour(row.hours[1])}</td>
-      <td class="py-2 pl-2 text-slate-600">${format12Hour(row.hours[2])}</td>
+      <td class="py-2 px-2 text-slate-600">${format12Hour(utcHourToLocalHour(row.utcHours[0]))}</td>
+      <td class="py-2 px-2 text-slate-600">${format12Hour(utcHourToLocalHour(row.utcHours[1]))}</td>
+      <td class="py-2 pl-2 text-slate-600">${format12Hour(utcHourToLocalHour(row.utcHours[2]))}</td>
     </tr>
   `).join("");
 }
@@ -763,7 +908,18 @@ const DB_VERSION = 1;
 const STORE_NAME = "matches";
 let dbLocal = null;
 let matchesCache = [];
-let pendingScreenshots = [];
+let editingMatchId = null;
+let scoreboardScreenshots = [];
+let playerBoardScreenshots = []; // Array of arrays: [ [p1Img1, ...], [p2Img1, ...], ... ]
+let modalPlayerCount = 2;
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
 // Normalize legacy single-player matches to multi-player format seamlessly
 function normalizeMatch(m) {
@@ -837,7 +993,7 @@ function deleteLocalMatch(id) {
 }
 
 async function saveMatchRecord(match) {
-  if (currentUser) {
+  if (currentUser && dbCloud) {
     const ref = doc(dbCloud, "users", currentUser.uid, "matches", match.id);
     await setDoc(ref, match);
   } else {
@@ -848,8 +1004,9 @@ async function saveMatchRecord(match) {
 }
 
 window.deleteMatch = async function(id) {
-  if (!confirm("Delete this match?")) return;
-  if (currentUser) {
+  const confirmed = await showConfirmDialog("Are you sure you want to delete this match?", "Delete Match");
+  if (!confirmed) return;
+  if (currentUser && dbCloud) {
     const ref = doc(dbCloud, "users", currentUser.uid, "matches", id);
     await deleteDoc(ref);
   } else {
@@ -859,91 +1016,660 @@ window.deleteMatch = async function(id) {
   }
 };
 
+// ==================== 6. LOG / EDIT MATCH MODAL + PER-PLAYER AI PARSER ====================
+function renderScoreboardPreviews() {
+  document.getElementById("scoreboardCountBadge").textContent = `${scoreboardScreenshots.length} attached`;
+  const row = document.getElementById("scoreboardPreviewRow");
+  row.innerHTML = scoreboardScreenshots.map((src, idx) => `
+    <div class="relative shrink-0">
+      <img src="${src}" class="h-14 w-20 object-cover rounded-lg border border-emerald-300" />
+      <button type="button" onclick="removeScoreboardScreenshot(${idx})" title="Remove image"
+        class="absolute -top-1.5 -right-1.5 bg-rose-600 text-white rounded-full w-4 h-4 text-[10px] font-bold flex items-center justify-center shadow">&times;</button>
+    </div>
+  `).join("");
+}
+
+window.removeScoreboardScreenshot = function(idx) {
+  scoreboardScreenshots.splice(idx, 1);
+  renderScoreboardPreviews();
+};
+
+window.handleScoreboardUpload = async function(event) {
+  const files = Array.from(event.target.files || []);
+  for (const file of files) {
+    const dataUrl = await compressImageFile(file);
+    scoreboardScreenshots.push(dataUrl);
+  }
+  event.target.value = "";
+  renderScoreboardPreviews();
+};
+
+function renderPerPlayerUploadSlots() {
+  const container = document.getElementById("perPlayerUploadSlots");
+  const cards = document.querySelectorAll("#playerCardsContainer .player-form-card");
+  container.innerHTML = "";
+
+  for (let i = 0; i < modalPlayerCount; i++) {
+    if (!Array.isArray(playerBoardScreenshots[i])) playerBoardScreenshots[i] = [];
+    const customName = cards[i]?.querySelector(".p-name")?.value.trim();
+    const displayLabel = customName || `Player ${i + 1}`;
+    const imgs = playerBoardScreenshots[i];
+
+    const slotDiv = document.createElement("div");
+    slotDiv.className = "bg-white border border-emerald-200/90 rounded-xl p-2.5 space-y-1.5";
+    slotDiv.innerHTML = `
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-bold text-slate-800 truncate">
+          <span class="inline-block bg-emerald-100 text-emerald-900 text-[10px] font-extrabold px-1.5 py-0.5 rounded mr-1">P${i + 1}</span>
+          <span id="uploadSlotLabel-${i}">${escapeHtml(displayLabel)}</span> Board(s)
+        </span>
+        <span class="text-[10px] font-semibold text-slate-400 shrink-0">${imgs.length} image(s)</span>
+      </div>
+      <input type="file" accept="image/*" multiple onchange="handlePlayerBoardUpload(event, ${i})"
+        class="block w-full text-[11px] text-slate-600 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-bold file:bg-emerald-700 file:text-white hover:file:bg-emerald-800" />
+      ${imgs.length ? `
+        <div class="flex gap-2 overflow-x-auto pt-1">
+          ${imgs.map((src, imgIdx) => `
+            <div class="relative shrink-0">
+              <img src="${src}" class="h-12 w-16 object-cover rounded-md border border-slate-300" />
+              <button type="button" onclick="removePlayerBoardScreenshot(${i}, ${imgIdx})" title="Remove image"
+                class="absolute -top-1.5 -right-1.5 bg-rose-600 text-white rounded-full w-4 h-4 text-[10px] font-bold flex items-center justify-center shadow">&times;</button>
+            </div>
+          `).join("")}
+        </div>
+      ` : ""}
+    `;
+    container.appendChild(slotDiv);
+  }
+}
+
+window.handlePlayerBoardUpload = async function(event, playerIdx) {
+  const files = Array.from(event.target.files || []);
+  if (!Array.isArray(playerBoardScreenshots[playerIdx])) playerBoardScreenshots[playerIdx] = [];
+  for (const file of files) {
+    const dataUrl = await compressImageFile(file);
+    playerBoardScreenshots[playerIdx].push(dataUrl);
+  }
+  event.target.value = "";
+  renderPerPlayerUploadSlots();
+};
+
+window.removePlayerBoardScreenshot = function(playerIdx, imgIdx) {
+  if (Array.isArray(playerBoardScreenshots[playerIdx])) {
+    playerBoardScreenshots[playerIdx].splice(imgIdx, 1);
+    renderPerPlayerUploadSlots();
+  }
+};
+
+window.syncPlayerSlotLabel = function(inputEl) {
+  const card = inputEl.closest(".player-form-card");
+  if (!card) return;
+  const cards = Array.from(document.querySelectorAll("#playerCardsContainer .player-form-card"));
+  const idx = cards.indexOf(card);
+  if (idx !== -1) {
+    const labelEl = document.getElementById(`uploadSlotLabel-${idx}`);
+    if (labelEl) labelEl.textContent = inputEl.value.trim() || `Player ${idx + 1}`;
+  }
+};
+
+function updatePlayerCountToggleUI() {
+  document.getElementById("playerCountLabel").textContent = `${modalPlayerCount} Player${modalPlayerCount === 1 ? "" : "s"}`;
+  document.querySelectorAll("#playerCountToggleGroup .p-count-btn").forEach(btn => {
+    const c = Number(btn.dataset.count);
+    if (c === modalPlayerCount) {
+      btn.className = "p-count-btn py-1.5 rounded-lg text-xs font-bold border transition bg-[#1e3a2f] text-white border-[#1e3a2f]";
+    } else {
+      btn.className = "p-count-btn py-1.5 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50";
+    }
+  });
+}
+
+window.setModalPlayerCount = function(newCount) {
+  modalPlayerCount = Math.max(1, Math.min(5, Number(newCount)));
+  updatePlayerCountToggleUI();
+
+  const container = document.getElementById("playerCardsContainer");
+  const currentCards = container.querySelectorAll(".player-form-card");
+
+  for (let i = currentCards.length; i < modalPlayerCount; i++) {
+    const defaultName = (i === 0) ? (currentUser?.displayName?.split(" ")[0] || "You") : `Player ${i + 1}`;
+    addPlayerCard({ name: defaultName });
+  }
+
+  while (container.querySelectorAll(".player-form-card").length > modalPlayerCount) {
+    container.lastElementChild.remove();
+  }
+
+  while (playerBoardScreenshots.length < modalPlayerCount) {
+    playerBoardScreenshots.push([]);
+  }
+  if (playerBoardScreenshots.length > modalPlayerCount) {
+    playerBoardScreenshots.length = modalPlayerCount;
+  }
+
+  renderPerPlayerUploadSlots();
+};
+
+window.removePlayerCardAt = function(btn) {
+  const card = btn.closest(".player-form-card");
+  const container = document.getElementById("playerCardsContainer");
+  const cards = Array.from(container.querySelectorAll(".player-form-card"));
+  if (cards.length <= 1) return;
+  const idx = cards.indexOf(card);
+  card.remove();
+  if (idx !== -1) {
+    playerBoardScreenshots.splice(idx, 1);
+  }
+  modalPlayerCount = container.querySelectorAll(".player-form-card").length;
+  container.querySelectorAll(".player-form-card").forEach((c, i) => {
+    const badge = c.querySelector(".p-slot-badge");
+    if (badge) badge.textContent = `P${i + 1}`;
+  });
+  updatePlayerCountToggleUI();
+  renderPerPlayerUploadSlots();
+};
+
+window.openMatchModal = function(matchId = null) {
+  editingMatchId = matchId;
+  document.getElementById("scoreboardScreenshotInput").value = "";
+  document.getElementById("aiParseStatus").classList.add("hidden");
+  const container = document.getElementById("playerCardsContainer");
+  container.innerHTML = "";
+
+  if (matchId) {
+    const raw = matchesCache.find(item => item.id === matchId);
+    if (!raw) return;
+    const m = normalizeMatch(raw);
+    document.getElementById("matchModalTitle").textContent = "Edit Match Details";
+    document.getElementById("saveMatchBtn").textContent = "Update Match";
+    document.getElementById("mDate").value = m.date || new Date().toISOString().split("T")[0];
+    document.getElementById("mNotes").value = m.notes || "";
+
+    modalPlayerCount = Math.max(1, Math.min(5, m.players.length || 2));
+    scoreboardScreenshots = Array.isArray(m.scoreboardScreenshots)
+      ? [...m.scoreboardScreenshots]
+      : [...(m.screenshots || [])];
+    playerBoardScreenshots = Array.from({ length: modalPlayerCount }, (_, idx) =>
+      Array.isArray(m.playerBoardScreenshots?.[idx]) ? [...m.playerBoardScreenshots[idx]] : []
+    );
+
+    m.players.slice(0, 5).forEach(p => addPlayerCard(p));
+    updatePlayerCountToggleUI();
+    renderScoreboardPreviews();
+    renderPerPlayerUploadSlots();
+  } else {
+    document.getElementById("matchModalTitle").textContent = "Log Wingspan Match";
+    document.getElementById("saveMatchBtn").textContent = "Save Match";
+    document.getElementById("mDate").value = new Date().toISOString().split("T")[0];
+    document.getElementById("mNotes").value = "";
+
+    modalPlayerCount = 2;
+    scoreboardScreenshots = [];
+    playerBoardScreenshots = [[], []];
+
+    const defaultName = currentUser?.displayName?.split(" ")[0] || "You";
+    addPlayerCard({ name: defaultName });
+    addPlayerCard({ name: "Player 2" });
+    updatePlayerCountToggleUI();
+    renderScoreboardPreviews();
+    renderPerPlayerUploadSlots();
+  }
+
+  document.getElementById("matchModal").classList.remove("hidden");
+};
+
+window.closeMatchModal = function() {
+  editingMatchId = null;
+  document.getElementById("matchModal").classList.add("hidden");
+};
+
+window.recalcPlayerCardTotal = function(el) {
+  const card = el.closest(".player-form-card");
+  if (!card) return;
+  const sum = Array.from(card.querySelectorAll(".p-score")).reduce((acc, inp) => acc + Number(inp.value || 0), 0);
+  card.querySelector(".p-total-preview").textContent = sum;
+};
+
+window.addPlayerCard = function(data = {}) {
+  const container = document.getElementById("playerCardsContainer");
+  const idx = container.children.length + 1;
+  const s = data.scores || {};
+  const initTotal = (s.birds || 0) + (s.bonus || 0) + (s.goals || 0) + (s.eggs || 0) + (s.cached || 0) + (s.tucks || 0) + (s.nectar || 0);
+
+  const card = document.createElement("div");
+  card.className = "player-form-card bg-slate-50 border border-slate-300/90 rounded-2xl p-3.5 space-y-3";
+  card.innerHTML = `
+    <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
+      <div class="flex items-center gap-2 flex-1">
+        <span class="p-slot-badge text-xs font-extrabold text-emerald-900 bg-emerald-100 px-2 py-0.5 rounded-md">P${idx}</span>
+        <input type="text" placeholder="Player Name" value="${escapeHtml(data.name || `Player ${idx}`)}"
+          oninput="syncPlayerSlotLabel(this)"
+          class="p-name flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-bold bg-white" />
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-sm font-extrabold text-emerald-800">Total: <span class="p-total-preview">${initTotal}</span></span>
+        <button type="button" onclick="removePlayerCardAt(this)" title="Remove Player"
+          class="text-rose-500 hover:text-rose-700 font-bold text-lg px-1">&times;</button>
+      </div>
+    </div>
+
+    <!-- 7 Score Inputs -->
+    <div class="grid grid-cols-4 sm:grid-cols-7 gap-1.5 text-center">
+      <div>
+        <span class="block text-[10px] font-bold text-slate-500">Birds</span>
+        <input type="number" min="0" value="${s.birds ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="birds" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
+      </div>
+      <div>
+        <span class="block text-[10px] font-bold text-slate-500">Bonus</span>
+        <input type="number" min="0" value="${s.bonus ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="bonus" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
+      </div>
+      <div>
+        <span class="block text-[10px] font-bold text-slate-500">Goals</span>
+        <input type="number" min="0" value="${s.goals ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="goals" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
+      </div>
+      <div>
+        <span class="block text-[10px] font-bold text-slate-500">Eggs</span>
+        <input type="number" min="0" value="${s.eggs ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="eggs" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
+      </div>
+      <div>
+        <span class="block text-[10px] font-bold text-slate-500">Cached</span>
+        <input type="number" min="0" value="${s.cached ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="cached" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
+      </div>
+      <div>
+        <span class="block text-[10px] font-bold text-slate-500">Tucks</span>
+        <input type="number" min="0" value="${s.tucks ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="tucks" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
+      </div>
+      <div>
+        <span class="block text-[10px] font-bold text-slate-500">Nectar</span>
+        <input type="number" min="0" value="${s.nectar ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="nectar" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
+      </div>
+    </div>
+
+    <!-- Bonus Cards -->
+    <div class="space-y-1">
+      <label class="block text-[10px] font-bold uppercase text-slate-500">Bonus Cards (Comma-Separated)</label>
+      <input type="text" placeholder="e.g. Anatomist (7), Historian (6)"
+        value="${escapeHtml((data.bonusCards || []).join(", "))}"
+        class="p-bonus-cards w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white" />
+    </div>
+
+    <!-- Player's Birds -->
+    <div class="space-y-1.5">
+      <div class="flex justify-between items-center">
+        <span class="text-[10px] font-bold uppercase text-slate-500">Birds Played</span>
+        <button type="button" onclick="addBirdRowToPlayer(this)" class="text-[11px] font-bold text-emerald-700 hover:underline">+ Add Bird</button>
+      </div>
+      <div class="p-bird-rows space-y-1.5"></div>
+    </div>
+  `;
+
+  container.appendChild(card);
+  const birdContainer = card.querySelector(".p-bird-rows");
+  if (Array.isArray(data.birds) && data.birds.length > 0) {
+    data.birds.forEach(b => appendBirdRowElement(birdContainer, b));
+  }
+};
+
+window.addBirdRowToPlayer = function(btn) {
+  const birdContainer = btn.closest(".player-form-card").querySelector(".p-bird-rows");
+  appendBirdRowElement(birdContainer, {});
+};
+
+function appendBirdRowElement(container, data = {}) {
+  const row = document.createElement("div");
+  row.className = "b-row bg-white border border-slate-200 rounded-lg p-2 space-y-2";
+  const foodVal = (data.cachedFood && data.cachedFood !== "None") ? data.cachedFood : "";
+  row.innerHTML = `
+    <div class="flex gap-1.5 items-end">
+      <div class="flex-1">
+        <span class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Bird Name</span>
+        <input type="text" placeholder="e.g. Common Raven" value="${escapeHtml(data.name || "")}" class="b-name w-full border border-slate-300 rounded px-2 py-1 text-xs font-semibold" />
+      </div>
+      <div>
+        <span class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Habitat</span>
+        <select class="b-habitat border border-slate-300 rounded px-1.5 py-1 text-xs bg-white">
+          <option value="Forest" ${data.habitat === "Forest" ? "selected" : ""}>Forest</option>
+          <option value="Grassland" ${data.habitat === "Grassland" ? "selected" : ""}>Grassland</option>
+          <option value="Wetland" ${data.habitat === "Wetland" ? "selected" : ""}>Wetland</option>
+        </select>
+      </div>
+      <button type="button" onclick="this.closest('.b-row').remove()" title="Remove Bird" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 py-0.5 text-base leading-none">&times;</button>
+    </div>
+    <div class="grid grid-cols-12 gap-1.5 text-xs">
+      <div class="col-span-6">
+        <span class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Cached Food Detail</span>
+        <input type="text" placeholder="e.g. 2 Seed, 1 Fish" value="${escapeHtml(foodVal)}" class="b-food w-full border border-slate-300 rounded px-2 py-1 text-[11px]" />
+      </div>
+      <div class="col-span-2">
+        <span class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5 text-center">Cache #</span>
+        <input type="number" min="0" placeholder="0" value="${data.cachedCount ?? 0}" title="Total Cached Food Count" class="b-cache-num w-full border border-slate-300 rounded px-1 py-1 text-[11px] text-center" />
+      </div>
+      <div class="col-span-2">
+        <span class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5 text-center">Tucks</span>
+        <input type="number" min="0" placeholder="0" value="${data.tucks ?? 0}" title="Tucked Cards" class="b-tucks w-full border border-slate-300 rounded px-1 py-1 text-[11px] text-center" />
+      </div>
+      <div class="col-span-2">
+        <span class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5 text-center">Eggs</span>
+        <input type="number" min="0" placeholder="0" value="${data.eggs ?? 0}" title="Eggs Laid" class="b-eggs w-full border border-slate-300 rounded px-1 py-1 text-[11px] text-center" />
+      </div>
+    </div>
+  `;
+  container.appendChild(row);
+}
+
+function compressImageFile(file) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const maxW = 768;
+        const scale = Math.min(1, maxW / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.65));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+window.autoFillFromScreenshots = async function() {
+  const apiKey = localStorage.getItem("wingspan_gemini_api_key");
+  const statusEl = document.getElementById("aiParseStatus");
+
+  if (!apiKey) {
+    statusEl.classList.remove("hidden");
+    statusEl.textContent = "⚠️ Please add your free Google AI Studio key in Settings (top-right gear icon) first.";
+    openSettingsModal();
+    return;
+  }
+
+  const hasBoardImgs = playerBoardScreenshots.some(arr => Array.isArray(arr) && arr.length > 0);
+  if (scoreboardScreenshots.length === 0 && !hasBoardImgs) {
+    statusEl.classList.remove("hidden");
+    statusEl.textContent = "⚠️ Please attach the Final Scoreboard or at least one Player Board screenshot first.";
+    return;
+  }
+
+  const btn = document.getElementById("aiParseBtn");
+  btn.disabled = true;
+  statusEl.classList.remove("hidden");
+  statusEl.textContent = "⚡ Extracting scoreboard & per-player boards with Gemini AI...";
+
+  const cards = Array.from(document.querySelectorAll("#playerCardsContainer .player-form-card"));
+  const playerSlotDescriptions = [];
+  const labeledParts = [];
+
+  if (scoreboardScreenshots.length > 0) {
+    labeledParts.push({ text: "=== FINAL SCOREBOARD SCREENSHOT(S) ===" });
+    scoreboardScreenshots.forEach(dataUrl => {
+      labeledParts.push({
+        inline_data: { mime_type: "image/jpeg", data: dataUrl.split(",")[1] }
+      });
+    });
+  }
+
+  for (let i = 0; i < modalPlayerCount; i++) {
+    const slotName = cards[i]?.querySelector(".p-name")?.value.trim() || `Player ${i + 1}`;
+    playerSlotDescriptions.push(`Slot ${i} (P${i + 1}): "${slotName}"`);
+    const pImgs = playerBoardScreenshots[i] || [];
+    if (pImgs.length > 0) {
+      labeledParts.push({ text: `=== PLAYER BOARD SCREENSHOT(S) FOR SLOT ${i} (P${i + 1} - ${slotName}) ===` });
+      pImgs.forEach(dataUrl => {
+        labeledParts.push({
+          inline_data: { mime_type: "image/jpeg", data: dataUrl.split(",")[1] }
+        });
+      });
+    }
+  }
+
+  const promptText = `Extract Wingspan game data for exactly ${modalPlayerCount} player(s) from the labeled screenshots above into strict JSON.
+Player slots configured by the user:
+${playerSlotDescriptions.join("\n")}
+
+Rules:
+1. Extract each player's final score breakdown from the Final Scoreboard Screenshot(s) in order (slotIndex 0 to ${modalPlayerCount - 1}). If a scoreboard shows the player's actual name, use that name; otherwise keep the configured slot name.
+2. Attribute birds and bonus cards ONLY from the Player Board Screenshot(s) explicitly labeled for that slotIndex (e.g., birds in Slot 0's board screenshots belong strictly to slotIndex 0, birds in Slot 1's board screenshots belong strictly to slotIndex 1).
+3. Return strict JSON matching this exact schema:
+{
+  "notes": "Optional game mode or expansion if visible",
+  "players": [
+    {
+      "slotIndex": 0,
+      "name": "Player Name",
+      "scores": { "birds": 0, "bonus": 0, "goals": 0, "eggs": 0, "cached": 0, "tucks": 0, "nectar": 0 },
+      "bonusCards": ["Card Name (points)"],
+      "birds": [
+        { "name": "Bird Name", "habitat": "Forest or Grassland or Wetland", "cachedFood": "e.g. 2 Seed", "cachedCount": 2, "tucks": 0, "eggs": 2 }
+      ]
+    }
+  ]
+}
+Return ONLY raw JSON.`;
+
+  const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+  let parsedData = null;
+  let lastError = "";
+
+  for (const model of models) {
+    try {
+      const genConfig = { responseMimeType: "application/json" };
+      if (model === "gemini-3.8-flash") {
+        genConfig.thinkingConfig = { thinkingLevel: "LOW" };
+      }
+
+      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: promptText }, ...labeledParts] }],
+          generationConfig: genConfig
+        })
+      });
+      const json = await resp.json();
+      if (!resp.ok) {
+        lastError = json.error?.message || `HTTP ${resp.status}`;
+        continue;
+      }
+      const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const cleaned = rawText.replace(/```json|```/g, "").trim();
+      parsedData = JSON.parse(cleaned);
+      break;
+    } catch (err) {
+      lastError = err.message;
+    }
+  }
+
+  btn.disabled = false;
+
+  if (!parsedData || !Array.isArray(parsedData.players) || parsedData.players.length === 0) {
+    statusEl.textContent = `❌ Could not parse screenshots: ${lastError || "No player data detected"}. You can enter details manually below.`;
+    return;
+  }
+
+  if (parsedData.notes && !document.getElementById("mNotes").value) {
+    document.getElementById("mNotes").value = parsedData.notes;
+  }
+
+  const container = document.getElementById("playerCardsContainer");
+  container.innerHTML = "";
+
+  for (let i = 0; i < modalPlayerCount; i++) {
+    const pData = parsedData.players.find(p => Number(p.slotIndex) === i) || parsedData.players[i] || {};
+    addPlayerCard(pData);
+  }
+  renderPerPlayerUploadSlots();
+
+  statusEl.textContent = `✅ Auto-filled ${modalPlayerCount} player(s) & matched their boards! Review below, then save.`;
+};
+
+window.saveMatchFromModal = async function() {
+  const playerCards = document.querySelectorAll("#playerCardsContainer .player-form-card");
+  if (playerCards.length === 0) {
+    await showMessageDialog("Please add at least one player.");
+    return;
+  }
+
+  const players = [];
+  playerCards.forEach((card, idx) => {
+    const name = card.querySelector(".p-name").value.trim() || `Player ${idx + 1}`;
+    const scores = {};
+    card.querySelectorAll(".p-score").forEach(inp => {
+      scores[inp.dataset.key] = Number(inp.value || 0);
+    });
+    const totalScore = Object.values(scores).reduce((a, b) => a + b, 0);
+
+    const bonusRaw = card.querySelector(".p-bonus-cards").value.trim();
+    const bonusCards = bonusRaw ? bonusRaw.split(",").map(s => s.trim()).filter(Boolean) : [];
+
+    const birds = [];
+    card.querySelectorAll(".b-row").forEach(row => {
+      const bName = row.querySelector(".b-name").value.trim();
+      if (!bName) return;
+      const foodStr = row.querySelector(".b-food").value.trim();
+      const cacheNumInput = row.querySelector(".b-cache-num").value;
+      const inferredCount = cacheNumInput !== "" ? Number(cacheNumInput) : (foodStr.match(/\d+/g) || []).reduce((a, b) => a + Number(b), 0);
+      birds.push({
+        name: bName,
+        habitat: row.querySelector(".b-habitat").value,
+        cachedFood: foodStr || "None",
+        cachedCount: inferredCount,
+        tucks: Number(row.querySelector(".b-tucks").value || 0),
+        eggs: Number(row.querySelector(".b-eggs").value || 0)
+      });
+    });
+
+    players.push({ name, scores, totalScore, bonusCards, birds });
+  });
+
+  // Combine scoreboard + per-player board images for gallery display and keep under Firestore 1MB limit
+  let safeScoreboard = [...scoreboardScreenshots];
+  let safeBoards = playerBoardScreenshots.map(arr => Array.isArray(arr) ? [...arr] : []);
+
+  const calcSize = () => JSON.stringify({ safeScoreboard, safeBoards }).length;
+  while (calcSize() > 820000) {
+    let trimmed = false;
+    for (let i = safeBoards.length - 1; i >= 0; i--) {
+      if (safeBoards[i].length > 0) {
+        safeBoards[i].pop();
+        trimmed = true;
+        break;
+      }
+    }
+    if (!trimmed && safeScoreboard.length > 0) {
+      safeScoreboard.pop();
+      trimmed = true;
+    }
+    if (!trimmed) break;
+  }
+
+  const combinedScreenshots = [...safeScoreboard, ...safeBoards.flat()];
+
+  const matchRecord = {
+    id: editingMatchId || ("match-" + Date.now()),
+    date: document.getElementById("mDate").value || new Date().toISOString().split("T")[0],
+    notes: document.getElementById("mNotes").value.trim(),
+    players,
+    scoreboardScreenshots: safeScoreboard,
+    playerBoardScreenshots: safeBoards,
+    screenshots: combinedScreenshots
+  };
+
+  try {
+    await saveMatchRecord(matchRecord);
+    closeMatchModal();
+  } catch (err) {
+    await showMessageDialog("Error saving match: " + err.message, "Save Error");
+  }
+};
+
 window.uploadLocalMatchesToCloud = async function() {
-  if (!currentUser) return;
+  if (!currentUser || !dbCloud) return;
   const localItems = await getLocalMatches();
   if (localItems.length === 0) {
-    alert("No local matches found on this device to upload.");
+    await showMessageDialog("No local matches found on this device to upload.");
     return;
   }
   for (const item of localItems) {
     const ref = doc(dbCloud, "users", currentUser.uid, "matches", item.id);
     await setDoc(ref, item);
   }
-  alert(`Synced ${localItems.length} local match(es) to your Google cloud account!`);
+  await showMessageDialog(`Synced ${localItems.length} local match(es) to your Google cloud account!`);
 };
 
 // ==================== 4. AUTHENTICATION & LIVE CLOUD LISTENER ====================
 window.handleAuthClick = async function() {
+  if (!auth) {
+    await showMessageDialog("Cloud authentication is unavailable in this preview environment.");
+    return;
+  }
   if (currentUser) {
     await signOut(auth);
   } else {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      alert("Sign-in error: " + err.message);
+      await showMessageDialog("Sign-in error: " + err.message, "Authentication Error");
     }
   }
 };
 
-onAuthStateChanged(auth, async user => {
-  currentUser = user;
-  if (unsubscribeCloud) {
-    unsubscribeCloud();
-    unsubscribeCloud = null;
-  }
+if (auth) {
+  onAuthStateChanged(auth, async user => {
+    currentUser = user;
+    if (unsubscribeCloud) {
+      unsubscribeCloud();
+      unsubscribeCloud = null;
+    }
 
-  const badge = document.getElementById("storageStatusBadge");
-  const authLabel = document.getElementById("authBtnLabel");
-  const repoSub = document.getElementById("repoSubtitle");
-  const settingsText = document.getElementById("settingsAccountText");
-  const settingsAuthBtn = document.getElementById("settingsAuthBtn");
-  const uploadLocalBtn = document.getElementById("syncLocalToCloudBtn");
+    const badge = document.getElementById("storageStatusBadge");
+    const authLabel = document.getElementById("authBtnLabel");
+    const repoSub = document.getElementById("repoSubtitle");
+    const settingsText = document.getElementById("settingsAccountText");
+    const settingsAuthBtn = document.getElementById("settingsAuthBtn");
+    const uploadLocalBtn = document.getElementById("syncLocalToCloudBtn");
 
-  if (user) {
-    badge.textContent = `Synced: ${user.email}`;
-    authLabel.textContent = "Sign Out";
-    repoSub.textContent = `Cloud synced (${user.displayName || user.email})`;
-    settingsText.textContent = `Signed in as ${user.email}. Your matches sync automatically across all devices.`;
-    settingsAuthBtn.textContent = "Sign Out";
-    uploadLocalBtn.classList.remove("hidden");
+    if (user) {
+      badge.textContent = `Synced: ${user.email}`;
+      authLabel.textContent = "Sign Out";
+      repoSub.textContent = `Cloud synced (${user.displayName || user.email})`;
+      settingsText.textContent = `Signed in as ${user.email}. Your matches sync automatically across all devices.`;
+      settingsAuthBtn.textContent = "Sign Out";
+      uploadLocalBtn.classList.remove("hidden");
 
-    const matchesRef = collection(dbCloud, "users", user.uid, "matches");
-    const q = query(matchesRef, orderBy("date", "desc"));
-    unsubscribeCloud = onSnapshot(q, snapshot => {
-      matchesCache = snapshot.docs.map(d => normalizeMatch(d.data()));
+      const matchesRef = collection(dbCloud, "users", user.uid, "matches");
+      const q = query(matchesRef, orderBy("date", "desc"));
+      unsubscribeCloud = onSnapshot(q, snapshot => {
+        matchesCache = snapshot.docs.map(d => normalizeMatch(d.data()));
+        renderMatchesAndAnalytics();
+      }, err => {
+        console.error("Firestore sync error:", err);
+        badge.textContent = "Cloud Sync Error (Check Rules)";
+      });
+    } else {
+      badge.textContent = "Local Device Mode • Tap for Home";
+      authLabel.textContent = "Sign In to Sync";
+      repoSub.textContent = "Local only — Sign in with Google to sync across devices";
+      settingsText.textContent = "Not signed in. Matches are currently saved only on this device.";
+      settingsAuthBtn.textContent = "Sign in with Google";
+      uploadLocalBtn.classList.add("hidden");
+
+      matchesCache = await getLocalMatches();
       renderMatchesAndAnalytics();
-    }, err => {
-      console.error("Firestore sync error:", err);
-      badge.textContent = "Cloud Sync Error (Check Rules)";
-    });
-  } else {
-    badge.textContent = "Local Device Mode";
-    authLabel.textContent = "Sign In to Sync";
-    repoSub.textContent = "All players, boards & editable scorecards";
-    settingsText.textContent = "Not signed in. Matches are currently saved only on this device.";
-    settingsAuthBtn.textContent = "Sign in with Google";
-    uploadLocalBtn.classList.add("hidden");
-
-    matchesCache = await getLocalMatches();
-    renderMatchesAndAnalytics();
-  }
-});
+    }
+  });
+}
 
 // ==================== 5. RENDER MATCHES & ANALYTICS ====================
 function renderMatchesAndAnalytics() {
   document.getElementById("homeMatchCountBadge").textContent = `${matchesCache.length} Logged`;
-  updatePlayerFilterOptions();
   renderMatchesList();
   renderAnalytics();
-}
-
-function escapeHtml(str) {
-  return String(str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 function renderMatchesList() {
@@ -961,7 +1687,6 @@ function renderMatchesList() {
 
     return `
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3.5">
-        <!-- Match Header -->
         <div class="flex justify-between items-start border-b border-slate-100 pb-2.5">
           <div>
             <div class="flex items-center gap-2">
@@ -980,7 +1705,6 @@ function renderMatchesList() {
           </div>
         </div>
 
-        <!-- Players Stack -->
         <div class="space-y-3">
           ${sortedPlayers.map(p => {
             const s = p.scores || {};
@@ -996,7 +1720,6 @@ function renderMatchesList() {
                   <span class="text-lg font-extrabold text-[#1e3a2f]">${p.totalScore || 0} <span class="text-xs font-normal text-slate-500">pts</span></span>
                 </div>
 
-                <!-- 7-Category Score Chips -->
                 <div class="grid grid-cols-7 gap-1 bg-white p-1.5 rounded-lg border border-slate-200/60 text-center text-[10px]">
                   <div><span class="text-slate-400 block">Birds</span><strong>${s.birds || 0}</strong></div>
                   <div><span class="text-slate-400 block">Bonus</span><strong>${s.bonus || 0}</strong></div>
@@ -1038,7 +1761,6 @@ function renderMatchesList() {
           }).join("")}
         </div>
 
-        <!-- Screenshots -->
         ${m.screenshots && m.screenshots.length ? `
           <div class="flex gap-2 overflow-x-auto pt-1">
             ${m.screenshots.map(src => `
@@ -1051,51 +1773,29 @@ function renderMatchesList() {
   }).join("");
 }
 
-function updatePlayerFilterOptions() {
-  const select = document.getElementById("analyticsPlayerFilter");
-  const currentVal = select.value;
-  const namesSet = new Set();
-  matchesCache.forEach(raw => {
-    const m = normalizeMatch(raw);
-    m.players.forEach(p => {
-      if (p.name && p.name.trim()) namesSet.add(p.name.trim());
-    });
-  });
-
-  const sortedNames = Array.from(namesSet).sort();
-  select.innerHTML = `<option value="__ALL__">All Players Combined</option>` +
-    sortedNames.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
-
-  if (sortedNames.includes(currentVal)) select.value = currentVal;
-}
-
-window.renderAnalytics = function() {
-  const filterName = document.getElementById("analyticsPlayerFilter").value;
+function renderAnalytics() {
   const entries = [];
-
   matchesCache.forEach(raw => {
     const m = normalizeMatch(raw);
     const topScore = m.players.length ? Math.max(...m.players.map(p => p.totalScore || 0)) : 0;
     m.players.forEach(p => {
-      if (filterName === "__ALL__" || (p.name || "").trim() === filterName) {
-        entries.push({
-          ...p,
-          isWin: topScore > 0 && (p.totalScore || 0) === topScore
-        });
-      }
+      entries.push({
+        ...p,
+        isWin: topScore > 0 && (p.totalScore || 0) === topScore
+      });
     });
   });
 
-  const totalEntries = entries.length;
+  const total = entries.length;
   const wins = entries.filter(e => e.isWin).length;
-  const winRate = totalEntries ? Math.round((wins / totalEntries) * 100) : 0;
-  const avgScore = totalEntries ? (entries.reduce((sum, e) => sum + (e.totalScore || 0), 0) / totalEntries).toFixed(1) : "0";
-  const highScore = totalEntries ? Math.max(...entries.map(e => e.totalScore || 0)) : 0;
+  const winRate = total ? Math.round((wins / total) * 100) : 0;
+  const avgScore = total ? (entries.reduce((sum, e) => sum + (e.totalScore || 0), 0) / total).toFixed(1) : "0";
+  const highScore = total ? Math.max(...entries.map(e => e.totalScore || 0)) : 0;
 
   document.getElementById("analyticsKpiGrid").innerHTML = `
     <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm">
       <span class="text-[11px] uppercase font-bold text-slate-400">Player Logs</span>
-      <div class="text-2xl font-extrabold text-slate-800 mt-0.5">${totalEntries}</div>
+      <div class="text-2xl font-extrabold text-slate-800 mt-0.5">${total}</div>
     </div>
     <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm">
       <span class="text-[11px] uppercase font-bold text-slate-400">Win Rate</span>
@@ -1122,7 +1822,7 @@ window.renderAnalytics = function() {
   ];
   const catContainer = document.getElementById("categoryBarsContainer");
   catContainer.innerHTML = cats.map(c => {
-    const avg = totalEntries ? (entries.reduce((s, e) => s + ((e.scores && e.scores[c.key]) || 0), 0) / totalEntries) : 0;
+    const avg = total ? (entries.reduce((s, e) => s + ((e.scores && e.scores[c.key]) || 0), 0) / total) : 0;
     const pct = Math.min(100, (avg / 50) * 100);
     return `
       <div class="space-y-1">
@@ -1165,368 +1865,7 @@ window.renderAnalytics = function() {
       </tr>
     `).join("");
   }
-};
-
-// ==================== 6. LOG / EDIT MATCH MODAL + MULTI-PLAYER AI PARSER ====================
-function renderScreenshotPreviews() {
-  document.getElementById("uploadedCountBadge").textContent = `${pendingScreenshots.length} image(s) attached`;
-  const row = document.getElementById("screenshotPreviewRow");
-  row.innerHTML = pendingScreenshots.map((src, idx) => `
-    <div class="relative shrink-0">
-      <img src="${src}" class="h-14 w-20 object-cover rounded-lg border border-emerald-300" />
-      <button type="button" onclick="removePendingScreenshot(${idx})" title="Remove image"
-        class="absolute -top-1.5 -right-1.5 bg-rose-600 text-white rounded-full w-4 h-4 text-[10px] font-bold flex items-center justify-center shadow">&times;</button>
-    </div>
-  `).join("");
 }
-
-window.removePendingScreenshot = function(idx) {
-  pendingScreenshots.splice(idx, 1);
-  renderScreenshotPreviews();
-};
-
-window.openMatchModal = function(matchId = null) {
-  editingMatchId = matchId;
-  document.getElementById("matchScreenshotsInput").value = "";
-  document.getElementById("aiParseStatus").classList.add("hidden");
-  const container = document.getElementById("playerCardsContainer");
-  container.innerHTML = "";
-
-  if (matchId) {
-    const raw = matchesCache.find(item => item.id === matchId);
-    if (!raw) return;
-    const m = normalizeMatch(raw);
-    document.getElementById("matchModalTitle").textContent = "Edit Match Details";
-    document.getElementById("saveMatchBtn").textContent = "Update Match";
-    document.getElementById("mDate").value = m.date || new Date().toISOString().split("T")[0];
-    document.getElementById("mNotes").value = m.notes || "";
-    pendingScreenshots = [...(m.screenshots || [])];
-    renderScreenshotPreviews();
-    m.players.forEach(p => addPlayerCard(p));
-  } else {
-    document.getElementById("matchModalTitle").textContent = "Log Wingspan Match";
-    document.getElementById("saveMatchBtn").textContent = "Save Match";
-    document.getElementById("mDate").value = new Date().toISOString().split("T")[0];
-    document.getElementById("mNotes").value = "";
-    pendingScreenshots = [];
-    renderScreenshotPreviews();
-    const defaultName = currentUser?.displayName?.split(" ")[0] || "You";
-    addPlayerCard({ name: defaultName });
-    addPlayerCard({ name: "Player 2" });
-  }
-
-  document.getElementById("matchModal").classList.remove("hidden");
-};
-
-window.closeMatchModal = function() {
-  editingMatchId = null;
-  document.getElementById("matchModal").classList.add("hidden");
-};
-
-window.recalcPlayerCardTotal = function(el) {
-  const card = el.closest(".player-form-card");
-  if (!card) return;
-  const sum = Array.from(card.querySelectorAll(".p-score")).reduce((acc, inp) => acc + Number(inp.value || 0), 0);
-  card.querySelector(".p-total-preview").textContent = sum;
-};
-
-window.addPlayerCard = function(data = {}) {
-  const container = document.getElementById("playerCardsContainer");
-  const idx = container.children.length + 1;
-  const s = data.scores || {};
-  const initTotal = (s.birds || 0) + (s.bonus || 0) + (s.goals || 0) + (s.eggs || 0) + (s.cached || 0) + (s.tucks || 0) + (s.nectar || 0);
-
-  const card = document.createElement("div");
-  card.className = "player-form-card bg-slate-50 border border-slate-300/90 rounded-2xl p-3.5 space-y-3";
-  card.innerHTML = `
-    <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
-      <div class="flex items-center gap-2 flex-1">
-        <span class="text-xs font-extrabold text-emerald-900 bg-emerald-100 px-2 py-0.5 rounded-md">P${idx}</span>
-        <input type="text" placeholder="Player Name" value="${escapeHtml(data.name || `Player ${idx}`)}"
-          class="p-name flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-bold bg-white" />
-      </div>
-      <div class="flex items-center gap-2">
-        <span class="text-sm font-extrabold text-emerald-800">Total: <span class="p-total-preview">${initTotal}</span></span>
-        <button type="button" onclick="this.closest('.player-form-card').remove()" title="Remove Player"
-          class="text-rose-500 hover:text-rose-700 font-bold text-lg px-1">&times;</button>
-      </div>
-    </div>
-
-    <!-- 7 Score Inputs -->
-    <div class="grid grid-cols-4 sm:grid-cols-7 gap-1.5 text-center">
-      <div>
-        <span class="block text-[10px] font-bold text-slate-500">Birds</span>
-        <input type="number" min="0" value="${s.birds ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="birds" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
-      </div>
-      <div>
-        <span class="block text-[10px] font-bold text-slate-500">Bonus</span>
-        <input type="number" min="0" value="${s.bonus ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="bonus" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
-      </div>
-      <div>
-        <span class="block text-[10px] font-bold text-slate-500">Goals</span>
-        <input type="number" min="0" value="${s.goals ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="goals" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
-      </div>
-      <div>
-        <span class="block text-[10px] font-bold text-slate-500">Eggs</span>
-        <input type="number" min="0" value="${s.eggs ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="eggs" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
-      </div>
-      <div>
-        <span class="block text-[10px] font-bold text-slate-500">Cached</span>
-        <input type="number" min="0" value="${s.cached ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="cached" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
-      </div>
-      <div>
-        <span class="block text-[10px] font-bold text-slate-500">Tucks</span>
-        <input type="number" min="0" value="${s.tucks ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="tucks" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
-      </div>
-      <div>
-        <span class="block text-[10px] font-bold text-slate-500">Nectar</span>
-        <input type="number" min="0" value="${s.nectar ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="nectar" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
-      </div>
-    </div>
-
-    <!-- Bonus Cards -->
-    <div>
-      <input type="text" placeholder="Bonus Cards (e.g. Anatomist (7), Historian (6))"
-        value="${escapeHtml((data.bonusCards || []).join(", "))}"
-        class="p-bonus-cards w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white" />
-    </div>
-
-    <!-- Player's Birds -->
-    <div class="space-y-1.5">
-      <div class="flex justify-between items-center">
-        <span class="text-[10px] font-bold uppercase text-slate-500">Birds Played</span>
-        <button type="button" onclick="addBirdRowToPlayer(this)" class="text-[11px] font-bold text-emerald-700 hover:underline">+ Add Bird</button>
-      </div>
-      <div class="p-bird-rows space-y-1.5"></div>
-    </div>
-  `;
-
-  container.appendChild(card);
-  const birdContainer = card.querySelector(".p-bird-rows");
-  if (Array.isArray(data.birds) && data.birds.length > 0) {
-    data.birds.forEach(b => appendBirdRowElement(birdContainer, b));
-  }
-};
-
-window.addBirdRowToPlayer = function(btn) {
-  const birdContainer = btn.closest(".player-form-card").querySelector(".p-bird-rows");
-  appendBirdRowElement(birdContainer, {});
-};
-
-function appendBirdRowElement(container, data = {}) {
-  const row = document.createElement("div");
-  row.className = "b-row bg-white border border-slate-200 rounded-lg p-2 space-y-1.5";
-  row.innerHTML = `
-    <div class="flex gap-1.5">
-      <input type="text" placeholder="Bird Name" value="${escapeHtml(data.name || "")}" class="b-name flex-1 border border-slate-300 rounded px-2 py-1 text-xs font-semibold" />
-      <select class="b-habitat border border-slate-300 rounded px-1.5 py-1 text-xs bg-white">
-        <option value="Forest" ${data.habitat === "Forest" ? "selected" : ""}>Forest</option>
-        <option value="Grassland" ${data.habitat === "Grassland" ? "selected" : ""}>Grassland</option>
-        <option value="Wetland" ${data.habitat === "Wetland" ? "selected" : ""}>Wetland</option>
-      </select>
-      <button type="button" onclick="this.closest('.b-row').remove()" class="text-rose-500 font-bold px-1 text-sm">&times;</button>
-    </div>
-    <div class="grid grid-cols-4 gap-1 text-xs">
-      <div class="col-span-2">
-        <input type="text" placeholder="Cached Food (e.g. 2 Seed)" value="${escapeHtml(data.cachedFood || "")}" class="b-food w-full border border-slate-300 rounded px-2 py-1 text-[11px]" />
-      </div>
-      <div>
-        <input type="number" min="0" placeholder="Cache #" value="${data.cachedCount ?? ""}" title="Total Cached Count" class="b-cache-num w-full border border-slate-300 rounded px-1.5 py-1 text-[11px] text-center" />
-      </div>
-      <div class="flex gap-1">
-        <input type="number" min="0" placeholder="Tucks" value="${data.tucks ?? ""}" title="Tucked Cards" class="b-tucks w-1/2 border border-slate-300 rounded px-1 py-1 text-[11px] text-center" />
-        <input type="number" min="0" placeholder="Eggs" value="${data.eggs ?? ""}" title="Eggs" class="b-eggs w-1/2 border border-slate-300 rounded px-1 py-1 text-[11px] text-center" />
-      </div>
-    </div>
-  `;
-  container.appendChild(row);
-}
-
-function compressImageFile(file) {
-  return new Promise(resolve => {
-    const reader = new FileReader();
-    reader.onload = e => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        const maxW = 768;
-        const scale = Math.min(1, maxW / img.width);
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.65));
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-window.handleScreenshotUpload = async function(event) {
-  const files = Array.from(event.target.files || []);
-  for (const file of files) {
-    const dataUrl = await compressImageFile(file);
-    pendingScreenshots.push(dataUrl);
-  }
-  renderScreenshotPreviews();
-};
-
-window.autoFillFromScreenshots = async function() {
-  const apiKey = localStorage.getItem("wingspan_gemini_api_key");
-  const statusEl = document.getElementById("aiParseStatus");
-
-  if (!apiKey) {
-    statusEl.classList.remove("hidden");
-    statusEl.textContent = "⚠️ Please add your free Google AI Studio key in Settings (top-right gear icon) first.";
-    openSettingsModal();
-    return;
-  }
-  if (pendingScreenshots.length === 0) {
-    statusEl.classList.remove("hidden");
-    statusEl.textContent = "⚠️ Please attach at least one game screenshot first.";
-    return;
-  }
-
-  const btn = document.getElementById("aiParseBtn");
-  btn.disabled = true;
-  statusEl.classList.remove("hidden");
-  statusEl.textContent = "⚡ Extracting all players & boards with Gemini AI...";
-
-  const imageParts = pendingScreenshots.map(dataUrl => ({
-    inline_data: {
-      mime_type: "image/jpeg",
-      data: dataUrl.split(",")[1]
-    }
-  }));
-
-  const promptText = `Extract all players' Wingspan game data from these screenshots (final scoreboard, player habitat mats, bonus cards) into strict JSON:
-{
-  "notes": "Optional game mode/expansion if visible",
-  "players": [
-    {
-      "name": "Player name",
-      "scores": { "birds": 0, "bonus": 0, "goals": 0, "eggs": 0, "cached": 0, "tucks": 0, "nectar": 0 },
-      "bonusCards": ["Card Name (points)"],
-      "birds": [
-        { "name": "Bird Name", "habitat": "Forest or Grassland or Wetland", "cachedFood": "e.g. 2 Seed", "cachedCount": 2, "tucks": 0, "eggs": 2 }
-      ]
-    }
-  ]
-}
-Include every player visible on the scoreboard. Match any visible player mat birds to that player's name. Return ONLY raw JSON.`;
-
-  const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
-  let parsedData = null;
-  let lastError = "";
-
-  for (const model of models) {
-    try {
-      const genConfig = { responseMimeType: "application/json" };
-      if (model === "gemini-3.8-flash") {
-        genConfig.thinkingConfig = { thinkingLevel: "LOW" };
-      }
-
-      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: promptText }, ...imageParts] }],
-          generationConfig: genConfig
-        })
-      });
-      const json = await resp.json();
-      if (!resp.ok) {
-        lastError = json.error?.message || `HTTP ${resp.status}`;
-        continue;
-      }
-      const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text || "";
-      const cleaned = rawText.replace(/```json|```/g, "").trim();
-      parsedData = JSON.parse(cleaned);
-      break;
-    } catch (err) {
-      lastError = err.message;
-    }
-  }
-
-  btn.disabled = false;
-
-  if (!parsedData || !Array.isArray(parsedData.players) || parsedData.players.length === 0) {
-    statusEl.textContent = `❌ Could not parse screenshots: ${lastError || "No player data detected"}. You can enter players manually below.`;
-    return;
-  }
-
-  if (parsedData.notes && !document.getElementById("mNotes").value) {
-    document.getElementById("mNotes").value = parsedData.notes;
-  }
-
-  const container = document.getElementById("playerCardsContainer");
-  container.innerHTML = "";
-  parsedData.players.forEach(p => addPlayerCard(p));
-
-  statusEl.textContent = `✅ Auto-filled ${parsedData.players.length} player(s)! Review or edit any details below, then save.`;
-};
-
-window.saveMatchFromModal = async function() {
-  const playerCards = document.querySelectorAll("#playerCardsContainer .player-form-card");
-  if (playerCards.length === 0) {
-    alert("Please add at least one player.");
-    return;
-  }
-
-  const players = [];
-  playerCards.forEach((card, idx) => {
-    const name = card.querySelector(".p-name").value.trim() || `Player ${idx + 1}`;
-    const scores = {};
-    card.querySelectorAll(".p-score").forEach(inp => {
-      scores[inp.dataset.key] = Number(inp.value || 0);
-    });
-    const totalScore = Object.values(scores).reduce((a, b) => a + b, 0);
-
-    const bonusRaw = card.querySelector(".p-bonus-cards").value.trim();
-    const bonusCards = bonusRaw ? bonusRaw.split(",").map(s => s.trim()).filter(Boolean) : [];
-
-    const birds = [];
-    card.querySelectorAll(".b-row").forEach(row => {
-      const bName = row.querySelector(".b-name").value.trim();
-      if (!bName) return;
-      const foodStr = row.querySelector(".b-food").value.trim();
-      const cacheNumInput = row.querySelector(".b-cache-num").value;
-      const inferredCount = cacheNumInput !== "" ? Number(cacheNumInput) : (foodStr.match(/\d+/g) || []).reduce((a, b) => a + Number(b), 0);
-      birds.push({
-        name: bName,
-        habitat: row.querySelector(".b-habitat").value,
-        cachedFood: foodStr || "None",
-        cachedCount: inferredCount,
-        tucks: Number(row.querySelector(".b-tucks").value || 0),
-        eggs: Number(row.querySelector(".b-eggs").value || 0)
-      });
-    });
-
-    players.push({ name, scores, totalScore, bonusCards, birds });
-  });
-
-  // Keep payload under Firestore's 1MB document limit
-  let safeScreenshots = [...pendingScreenshots];
-  while (safeScreenshots.length > 0 && JSON.stringify(safeScreenshots).length > 850000) {
-    safeScreenshots.pop();
-  }
-
-  const matchRecord = {
-    id: editingMatchId || ("match-" + Date.now()),
-    date: document.getElementById("mDate").value || new Date().toISOString().split("T")[0],
-    notes: document.getElementById("mNotes").value.trim(),
-    players,
-    screenshots: safeScreenshots
-  };
-
-  try {
-    await saveMatchRecord(matchRecord);
-    closeMatchModal();
-  } catch (err) {
-    alert("Error saving match: " + err.message);
-  }
-};
 
 // ==================== 7. CSV & JSON EXPORTS ====================
 function downloadFile(filename, content, mimeType) {
@@ -1609,9 +1948,9 @@ window.importFullJSON = async function(event) {
     for (const item of imported) {
       await saveMatchRecord(normalizeMatch(item));
     }
-    alert(`Successfully imported ${imported.length} match(es)!`);
+    await showMessageDialog(`Successfully imported ${imported.length} match(es)!`);
   } catch (err) {
-    alert("Could not import backup file: " + err.message);
+    await showMessageDialog("Could not import backup file: " + err.message);
   }
 };
 
@@ -1648,8 +1987,12 @@ function updateApiKeyBadge() {
 
 window.switchTab = function(tabName) {
   ["home", "time", "timer", "matches", "analytics"].forEach(t => {
-    document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tabName);
-    document.getElementById(`nav-${t}`).classList.toggle("active", t === tabName);
+    const sec = document.getElementById(`tab-${t}`);
+    if (sec) sec.classList.toggle("hidden", t !== tabName);
+  });
+  ["time", "timer", "matches", "analytics"].forEach(t => {
+    const navBtn = document.getElementById(`nav-${t}`);
+    if (navBtn) navBtn.classList.toggle("active", t === tabName);
   });
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
