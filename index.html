@@ -37,13 +37,11 @@
     </button>
 
     <div class="flex items-center gap-2 shrink-0">
-      <!-- Auth Button -->
       <button id="authActionBtn" onclick="handleAuthClick()" class="bg-white text-[#1e3a2f] hover:bg-emerald-50 text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1.5">
         <span>☁️</span>
         <span id="authBtnLabel">Sign In to Sync</span>
       </button>
 
-      <!-- Settings Button -->
       <button onclick="openSettingsModal()" title="Settings" class="flex items-center gap-1 bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-600/50 text-xs font-semibold p-2 rounded-lg transition relative">
         <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
         <span id="apiKeyDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
@@ -65,9 +63,7 @@
         </span>
       </div>
 
-      <!-- 2x2 Grid -->
       <div class="grid grid-cols-2 gap-3.5">
-        <!-- Card 1: Time -->
         <button onclick="switchTab('time')"
           class="bg-gradient-to-br from-[#1e3a2f] to-[#2c5343] text-white rounded-2xl p-5 text-left shadow-md hover:shadow-lg transition active:scale-[0.98] flex flex-col justify-between min-h-[168px]">
           <div class="flex justify-between items-start">
@@ -81,7 +77,6 @@
           </div>
         </button>
 
-        <!-- Card 2: Turn Timer -->
         <button onclick="switchTab('timer')"
           class="bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl p-5 text-left shadow-sm hover:shadow-md transition active:scale-[0.98] flex flex-col justify-between min-h-[168px]">
           <div class="flex justify-between items-start">
@@ -94,7 +89,6 @@
           </div>
         </button>
 
-        <!-- Card 3: Matches -->
         <button onclick="switchTab('matches')"
           class="bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl p-5 text-left shadow-sm hover:shadow-md transition active:scale-[0.98] flex flex-col justify-between min-h-[168px]">
           <div class="flex justify-between items-start">
@@ -103,11 +97,10 @@
           </div>
           <div class="mt-4">
             <div class="text-base sm:text-lg font-extrabold text-slate-800 leading-tight">Matches</div>
-            <div class="text-xs text-slate-500 mt-1">AI screenshot parser, boards & scores</div>
+            <div class="text-xs text-slate-500 mt-1">All players, AI parser & editable logs</div>
           </div>
         </button>
 
-        <!-- Card 4: Analytics -->
         <button onclick="switchTab('analytics')"
           class="bg-white hover:bg-slate-50 border border-slate-200/90 rounded-2xl p-5 text-left shadow-sm hover:shadow-md transition active:scale-[0.98] flex flex-col justify-between min-h-[168px]">
           <div class="flex justify-between items-start">
@@ -116,7 +109,7 @@
           </div>
           <div class="mt-4">
             <div class="text-base sm:text-lg font-extrabold text-slate-800 leading-tight">Analytics</div>
-            <div class="text-xs text-slate-500 mt-1">Win rate, bird stats & spreadsheet export</div>
+            <div class="text-xs text-slate-500 mt-1">Player filter, bird stats & CSV export</div>
           </div>
         </button>
       </div>
@@ -262,9 +255,9 @@
       <div class="flex justify-between items-center">
         <div>
           <h2 class="font-bold text-slate-800 text-lg">Match Repository</h2>
-          <p class="text-xs text-slate-500" id="repoSubtitle">Sign in to sync across devices</p>
+          <p class="text-xs text-slate-500" id="repoSubtitle">All players, boards & editable scorecards</p>
         </div>
-        <button onclick="openNewMatchModal()" class="bg-[#1e3a2f] hover:bg-[#274b3d] text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm flex items-center gap-1.5">
+        <button onclick="openMatchModal()" class="bg-[#1e3a2f] hover:bg-[#274b3d] text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm flex items-center gap-1.5">
           <span>+</span> Log Match
         </button>
       </div>
@@ -276,10 +269,10 @@
     <section id="tab-analytics" class="hidden space-y-4">
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
         <h2 class="font-bold text-slate-800 text-base">Spreadsheet Export & Backup</h2>
-        <p class="text-xs text-slate-500">Download clean CSV tables for Excel/Google Sheets, or save/restore a JSON backup file.</p>
+        <p class="text-xs text-slate-500">Download clean CSV tables for Excel/Google Sheets (one row per player), or save/restore a JSON backup file.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button onclick="exportMatchesCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm">
-            <span>📊</span> Export Matches CSV
+            <span>📊</span> Export All Players CSV
           </button>
           <button onclick="exportBirdsCSV()" class="bg-teal-700 hover:bg-teal-800 text-white font-bold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm">
             <span>🐦</span> Export Birds Detail CSV
@@ -292,6 +285,14 @@
             <input type="file" accept=".json" onchange="importFullJSON(event)" class="hidden" />
           </label>
         </div>
+      </div>
+
+      <!-- Player Filter for Analytics -->
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex items-center justify-between gap-2">
+        <label class="text-xs font-bold uppercase text-slate-600">Stats Filter:</label>
+        <select id="analyticsPlayerFilter" onchange="renderAnalytics()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 bg-slate-50">
+          <option value="__ALL__">All Players Combined</option>
+        </select>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="analyticsKpiGrid"></div>
@@ -356,7 +357,6 @@
         <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
       </div>
 
-      <!-- Cloud Sync Status -->
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
         <div class="text-xs font-bold uppercase text-slate-600">Cross-Device Cloud Sync</div>
         <p id="settingsAccountText" class="text-xs text-slate-600">Not signed in. Matches are currently saved only on this device.</p>
@@ -370,7 +370,6 @@
         </div>
       </div>
 
-      <!-- Gemini API Key -->
       <div class="space-y-2">
         <label class="block text-xs font-bold uppercase text-slate-600">Google AI Studio API Key (Optional)</label>
         <p class="text-xs text-slate-500 leading-relaxed">
@@ -389,18 +388,18 @@
     </div>
   </div>
 
-  <!-- ==================== LOG NEW MATCH MODAL ==================== -->
-  <div id="newMatchModal" class="hidden fixed inset-0 bg-black/60 z-50 overflow-y-auto p-3 sm:p-6">
-    <div class="bg-white rounded-2xl max-w-xl mx-auto p-5 space-y-4 shadow-2xl my-4">
+  <!-- ==================== LOG / EDIT MATCH MODAL ==================== -->
+  <div id="matchModal" class="hidden fixed inset-0 bg-black/60 z-50 overflow-y-auto p-3 sm:p-6">
+    <div class="bg-white rounded-2xl max-w-2xl mx-auto p-5 space-y-4 shadow-2xl my-4">
       <div class="flex justify-between items-center border-b border-slate-100 pb-3">
-        <h3 class="font-bold text-slate-800 text-lg">Log Wingspan Match</h3>
-        <button onclick="closeNewMatchModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold">&times;</button>
+        <h3 id="matchModalTitle" class="font-bold text-slate-800 text-lg">Log Wingspan Match</h3>
+        <button onclick="closeMatchModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold">&times;</button>
       </div>
 
       <!-- Step 1: Screenshots + AI Auto-Fill -->
       <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 space-y-2.5">
         <div class="flex justify-between items-center">
-          <label class="text-xs font-bold uppercase text-emerald-900">1. Game Screenshots (Optional)</label>
+          <label class="text-xs font-bold uppercase text-emerald-900">1. Game Screenshots (Scoreboard & Player Mats)</label>
           <span id="uploadedCountBadge" class="text-[11px] font-semibold text-emerald-700">0 images attached</span>
         </div>
         <input type="file" id="matchScreenshotsInput" accept="image/*" multiple onchange="handleScreenshotUpload(event)"
@@ -409,88 +408,38 @@
 
         <button type="button" id="aiParseBtn" onclick="autoFillFromScreenshots()"
           class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition">
-          <span>✨</span> Auto-Fill from Screenshots (AI)
+          <span>✨</span> Auto-Fill All Players from Screenshots (AI)
         </button>
         <p id="aiParseStatus" class="hidden text-xs text-center font-medium text-indigo-800"></p>
       </div>
 
-      <!-- Step 2: Match Info & Result -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+      <!-- Step 2: Match Date & Notes -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <div>
-          <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Date</label>
+          <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Match Date</label>
           <input type="date" id="mDate" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm" />
         </div>
         <div>
-          <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Player Name</label>
-          <input type="text" id="mPlayer" value="You" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm" />
-        </div>
-        <div class="col-span-2 sm:col-span-1">
-          <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Result</label>
-          <select id="mResult" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm font-semibold">
-            <option value="Win">Win 🏆</option>
-            <option value="Loss">Loss</option>
-            <option value="Tie">Tie</option>
-          </select>
+          <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Match Notes / Expansion (Optional)</label>
+          <input type="text" id="mNotes" placeholder="e.g. Oceania + Europe, 3P" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm" />
         </div>
       </div>
 
-      <!-- Step 3: Score Breakdown -->
-      <div class="space-y-2">
+      <!-- Step 3: All Players Container -->
+      <div class="space-y-3">
         <div class="flex justify-between items-center">
-          <label class="text-xs font-bold uppercase text-slate-600">Score Breakdown</label>
-          <span class="text-sm font-extrabold text-emerald-800">Total: <span id="mTotalScorePreview">0</span> pts</span>
+          <label class="text-xs font-bold uppercase text-slate-700">Players & Scorecards</label>
+          <button type="button" onclick="addPlayerCard()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm">
+            + Add Player
+          </button>
         </div>
-        <div class="grid grid-cols-4 sm:grid-cols-7 gap-2 text-center">
-          <div>
-            <span class="block text-[10px] font-bold text-slate-500">Birds</span>
-            <input type="number" id="sBirds" value="0" min="0" oninput="recalcModalTotal()" class="w-full border border-slate-300 rounded-lg py-1.5 text-center text-sm font-bold" />
-          </div>
-          <div>
-            <span class="block text-[10px] font-bold text-slate-500">Bonus</span>
-            <input type="number" id="sBonus" value="0" min="0" oninput="recalcModalTotal()" class="w-full border border-slate-300 rounded-lg py-1.5 text-center text-sm font-bold" />
-          </div>
-          <div>
-            <span class="block text-[10px] font-bold text-slate-500">Goals</span>
-            <input type="number" id="sGoals" value="0" min="0" oninput="recalcModalTotal()" class="w-full border border-slate-300 rounded-lg py-1.5 text-center text-sm font-bold" />
-          </div>
-          <div>
-            <span class="block text-[10px] font-bold text-slate-500">Eggs</span>
-            <input type="number" id="sEggs" value="0" min="0" oninput="recalcModalTotal()" class="w-full border border-slate-300 rounded-lg py-1.5 text-center text-sm font-bold" />
-          </div>
-          <div>
-            <span class="block text-[10px] font-bold text-slate-500">Cached</span>
-            <input type="number" id="sCached" value="0" min="0" oninput="recalcModalTotal()" class="w-full border border-slate-300 rounded-lg py-1.5 text-center text-sm font-bold" />
-          </div>
-          <div>
-            <span class="block text-[10px] font-bold text-slate-500">Tucks</span>
-            <input type="number" id="sTucks" value="0" min="0" oninput="recalcModalTotal()" class="w-full border border-slate-300 rounded-lg py-1.5 text-center text-sm font-bold" />
-          </div>
-          <div>
-            <span class="block text-[10px] font-bold text-slate-500">Nectar</span>
-            <input type="number" id="sNectar" value="0" min="0" oninput="recalcModalTotal()" class="w-full border border-slate-300 rounded-lg py-1.5 text-center text-sm font-bold" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Step 4: Bonus Cards -->
-      <div class="space-y-1.5">
-        <label class="block text-xs font-bold uppercase text-slate-600">Bonus Cards (Comma-Separated)</label>
-        <input type="text" id="mBonusCards" placeholder="e.g., Anatomist (7), Historian (6)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-      </div>
-
-      <!-- Step 5: Birds Played List -->
-      <div class="space-y-2">
-        <div class="flex justify-between items-center">
-          <label class="text-xs font-bold uppercase text-slate-600">Birds Played & Resources</label>
-          <button type="button" onclick="addBirdFormRow()" class="text-xs font-bold text-emerald-700 hover:underline">+ Add Bird</button>
-        </div>
-        <div id="birdFormRows" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+        <div id="playerCardsContainer" class="space-y-4"></div>
       </div>
 
       <!-- Save Button -->
-      <div class="pt-2 border-t border-slate-100 flex justify-end gap-2">
-        <button type="button" onclick="closeNewMatchModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100">Cancel</button>
-        <button type="button" onclick="saveNewMatch()" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#1e3a2f] hover:bg-[#274b3d] shadow">Save Match</button>
+      <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+        <button type="button" onclick="closeMatchModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100">Cancel</button>
+        <button type="button" id="saveMatchBtn" onclick="saveMatchFromModal()" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#1e3a2f] hover:bg-[#274b3d] shadow">Save Match</button>
       </div>
     </div>
   </div>
@@ -522,6 +471,7 @@ const googleProvider = new GoogleAuthProvider();
 
 let currentUser = null;
 let unsubscribeCloud = null;
+let editingMatchId = null;
 
 // ==================== 1. WINGSPAN TIME ENGINE ====================
 const WINGSPAN_SCHEDULE = [
@@ -563,18 +513,15 @@ function updateLiveClock() {
   const now = new Date();
   const ws = getWingspanFromHour(now.getHours(), now.getMinutes());
 
-  // Time Tab elements
   document.getElementById("liveWingspanTime").textContent = ws.label;
   document.getElementById("liveBirdIcon").textContent = ws.icon;
   document.getElementById("liveLocalTime").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   document.getElementById("liveBlockRange").textContent = `${ws.bird} Block: ${ws.range}`;
 
-  // Home 2x2 Landing Page elements
   document.getElementById("homeLivePill").textContent = `${ws.icon} ${ws.label}`;
   document.getElementById("homeCardBirdIcon").textContent = ws.icon;
   document.getElementById("homeCardWsTime").textContent = ws.label;
 
-  // Bottom Navigation Time Tab live label
   document.getElementById("navBirdIcon").textContent = ws.icon;
   document.getElementById("navWsTimeLabel").textContent = ws.shortLabel;
 }
@@ -818,6 +765,28 @@ let dbLocal = null;
 let matchesCache = [];
 let pendingScreenshots = [];
 
+// Normalize legacy single-player matches to multi-player format seamlessly
+function normalizeMatch(m) {
+  if (Array.isArray(m.players) && m.players.length > 0) {
+    return m;
+  }
+  return {
+    id: m.id,
+    date: m.date,
+    notes: m.notes || "",
+    players: [
+      {
+        name: m.player || "You",
+        scores: m.scores || { birds: 0, bonus: 0, goals: 0, eggs: 0, cached: 0, tucks: 0, nectar: 0 },
+        totalScore: m.totalScore || 0,
+        bonusCards: m.bonusCards || [],
+        birds: m.birds || []
+      }
+    ],
+    screenshots: m.screenshots || []
+  };
+}
+
 function initLocalDB() {
   return new Promise(resolve => {
     try {
@@ -844,7 +813,7 @@ function getLocalMatches() {
   return new Promise(resolve => {
     const tx = dbLocal.transaction(STORE_NAME, "readonly");
     const req = tx.objectStore(STORE_NAME).getAll();
-    req.onsuccess = () => resolve((req.result || []).sort((a, b) => b.date.localeCompare(a.date)));
+    req.onsuccess = () => resolve((req.result || []).map(normalizeMatch).sort((a, b) => b.date.localeCompare(a.date)));
     req.onerror = () => resolve([]);
   });
 }
@@ -934,7 +903,7 @@ onAuthStateChanged(auth, async user => {
   if (user) {
     badge.textContent = `Synced: ${user.email}`;
     authLabel.textContent = "Sign Out";
-    repoSub.textContent = `Cloud synced across your devices (${user.displayName || user.email})`;
+    repoSub.textContent = `Cloud synced (${user.displayName || user.email})`;
     settingsText.textContent = `Signed in as ${user.email}. Your matches sync automatically across all devices.`;
     settingsAuthBtn.textContent = "Sign Out";
     uploadLocalBtn.classList.remove("hidden");
@@ -942,7 +911,7 @@ onAuthStateChanged(auth, async user => {
     const matchesRef = collection(dbCloud, "users", user.uid, "matches");
     const q = query(matchesRef, orderBy("date", "desc"));
     unsubscribeCloud = onSnapshot(q, snapshot => {
-      matchesCache = snapshot.docs.map(d => d.data());
+      matchesCache = snapshot.docs.map(d => normalizeMatch(d.data()));
       renderMatchesAndAnalytics();
     }, err => {
       console.error("Firestore sync error:", err);
@@ -951,7 +920,7 @@ onAuthStateChanged(auth, async user => {
   } else {
     badge.textContent = "Local Device Mode";
     authLabel.textContent = "Sign In to Sync";
-    repoSub.textContent = "Local only — Sign in with Google to sync across devices";
+    repoSub.textContent = "All players, boards & editable scorecards";
     settingsText.textContent = "Not signed in. Matches are currently saved only on this device.";
     settingsAuthBtn.textContent = "Sign in with Google";
     uploadLocalBtn.classList.add("hidden");
@@ -964,8 +933,17 @@ onAuthStateChanged(auth, async user => {
 // ==================== 5. RENDER MATCHES & ANALYTICS ====================
 function renderMatchesAndAnalytics() {
   document.getElementById("homeMatchCountBadge").textContent = `${matchesCache.length} Logged`;
+  updatePlayerFilterOptions();
   renderMatchesList();
   renderAnalytics();
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 function renderMatchesList() {
@@ -975,65 +953,92 @@ function renderMatchesList() {
     return;
   }
 
-  container.innerHTML = matchesCache.map(m => {
-    const badgeColor = m.result === "Win" ? "bg-emerald-100 text-emerald-800" : m.result === "Tie" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700";
-    const s = m.scores || {};
+  container.innerHTML = matchesCache.map(rawMatch => {
+    const m = normalizeMatch(rawMatch);
+    const sortedPlayers = [...m.players].sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0));
+    const topScore = sortedPlayers.length ? Math.max(...sortedPlayers.map(p => p.totalScore || 0)) : 0;
+    const winnersCount = sortedPlayers.filter(p => (p.totalScore || 0) === topScore && topScore > 0).length;
+
     return `
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-        <div class="flex justify-between items-start">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3.5">
+        <!-- Match Header -->
+        <div class="flex justify-between items-start border-b border-slate-100 pb-2.5">
           <div>
             <div class="flex items-center gap-2">
-              <span class="font-bold text-slate-800 text-base">${m.player}</span>
-              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${badgeColor}">${m.result}</span>
+              <span class="font-extrabold text-slate-800 text-base">${escapeHtml(m.date)}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${m.players.length} Player${m.players.length === 1 ? "" : "s"}</span>
             </div>
-            <p class="text-xs text-slate-400 mt-0.5">${m.date}</p>
+            ${m.notes ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(m.notes)}</p>` : ""}
           </div>
-          <div class="text-right flex items-center gap-3">
-            <div>
-              <span class="text-2xl font-extrabold text-[#1e3a2f]">${m.totalScore}</span>
-              <span class="text-xs text-slate-400 block">pts</span>
-            </div>
-            <button onclick="deleteMatch('${m.id}')" title="Delete Match" class="text-slate-300 hover:text-rose-600 text-lg font-bold px-1">&times;</button>
+          <div class="flex items-center gap-1.5">
+            <button onclick="openMatchModal('${m.id}')" title="Edit Match"
+              class="text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg transition">
+              ✏️ Edit
+            </button>
+            <button onclick="deleteMatch('${m.id}')" title="Delete Match"
+              class="text-slate-400 hover:text-rose-600 text-lg font-bold px-1.5 leading-none">&times;</button>
           </div>
         </div>
 
-        <div class="grid grid-cols-7 gap-1 bg-slate-50 p-2 rounded-xl text-center text-[11px]">
-          <div><span class="text-slate-400 block">Birds</span><strong>${s.birds || 0}</strong></div>
-          <div><span class="text-slate-400 block">Bonus</span><strong>${s.bonus || 0}</strong></div>
-          <div><span class="text-slate-400 block">Goals</span><strong>${s.goals || 0}</strong></div>
-          <div><span class="text-slate-400 block">Eggs</span><strong>${s.eggs || 0}</strong></div>
-          <div><span class="text-slate-400 block">Cache</span><strong>${s.cached || 0}</strong></div>
-          <div><span class="text-slate-400 block">Tucks</span><strong>${s.tucks || 0}</strong></div>
-          <div><span class="text-slate-400 block">Nectar</span><strong>${s.nectar || 0}</strong></div>
-        </div>
-
-        ${m.bonusCards && m.bonusCards.length ? `
-          <div class="text-xs text-slate-600">
-            <strong class="text-slate-700">Bonus Cards:</strong> ${m.bonusCards.join(", ")}
-          </div>
-        ` : ""}
-
-        ${m.birds && m.birds.length ? `
-          <div class="space-y-1.5">
-            <div class="text-[11px] font-bold uppercase text-slate-400">Birds Played (${m.birds.length})</div>
-            <div class="divide-y divide-slate-100 border border-slate-100 rounded-xl px-3">
-              ${m.birds.map(b => `
-                <div class="py-2 flex flex-wrap justify-between items-center gap-1 text-xs">
-                  <div>
-                    <span class="font-bold text-slate-800">${b.name}</span>
-                    <span class="text-[10px] text-slate-400 ml-1">(${b.habitat || "Board"})</span>
+        <!-- Players Stack -->
+        <div class="space-y-3">
+          ${sortedPlayers.map(p => {
+            const s = p.scores || {};
+            const isWinner = topScore > 0 && (p.totalScore || 0) === topScore;
+            const badgeText = isWinner ? (winnersCount > 1 ? "🤝 Tie" : "🏆 Winner") : "";
+            return `
+              <div class="rounded-xl p-3 border ${isWinner ? "bg-emerald-50/40 border-emerald-200" : "bg-slate-50/70 border-slate-200/70"} space-y-2">
+                <div class="flex justify-between items-center">
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-slate-800 text-sm">${escapeHtml(p.name)}</span>
+                    ${badgeText ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">${badgeText}</span>` : ""}
                   </div>
-                  <div class="flex gap-2 text-[11px] text-slate-600">
-                    <span class="bg-amber-50 text-amber-800 px-2 py-0.5 rounded">🌾 ${b.cachedFood || b.cachedCount || 0}</span>
-                    <span class="bg-sky-50 text-sky-800 px-2 py-0.5 rounded">🃏 ${b.tucks || 0} tucks</span>
-                    <span class="bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded">🥚 ${b.eggs || 0}</span>
-                  </div>
+                  <span class="text-lg font-extrabold text-[#1e3a2f]">${p.totalScore || 0} <span class="text-xs font-normal text-slate-500">pts</span></span>
                 </div>
-              `).join("")}
-            </div>
-          </div>
-        ` : ""}
 
+                <!-- 7-Category Score Chips -->
+                <div class="grid grid-cols-7 gap-1 bg-white p-1.5 rounded-lg border border-slate-200/60 text-center text-[10px]">
+                  <div><span class="text-slate-400 block">Birds</span><strong>${s.birds || 0}</strong></div>
+                  <div><span class="text-slate-400 block">Bonus</span><strong>${s.bonus || 0}</strong></div>
+                  <div><span class="text-slate-400 block">Goals</span><strong>${s.goals || 0}</strong></div>
+                  <div><span class="text-slate-400 block">Eggs</span><strong>${s.eggs || 0}</strong></div>
+                  <div><span class="text-slate-400 block">Cache</span><strong>${s.cached || 0}</strong></div>
+                  <div><span class="text-slate-400 block">Tucks</span><strong>${s.tucks || 0}</strong></div>
+                  <div><span class="text-slate-400 block">Nectar</span><strong>${s.nectar || 0}</strong></div>
+                </div>
+
+                ${p.bonusCards && p.bonusCards.length ? `
+                  <div class="text-[11px] text-slate-600">
+                    <strong class="text-slate-700">Bonus Cards:</strong> ${escapeHtml(p.bonusCards.join(", "))}
+                  </div>
+                ` : ""}
+
+                ${p.birds && p.birds.length ? `
+                  <div class="space-y-1 pt-0.5">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Birds (${p.birds.length})</div>
+                    <div class="divide-y divide-slate-100 bg-white border border-slate-200/60 rounded-lg px-2.5">
+                      ${p.birds.map(b => `
+                        <div class="py-1.5 flex flex-wrap justify-between items-center gap-1 text-[11px]">
+                          <div>
+                            <span class="font-bold text-slate-800">${escapeHtml(b.name)}</span>
+                            <span class="text-[10px] text-slate-400 ml-1">(${escapeHtml(b.habitat || "Board")})</span>
+                          </div>
+                          <div class="flex gap-1.5 text-[10px] text-slate-600">
+                            <span class="bg-amber-50 text-amber-800 px-1.5 py-0.5 rounded">🌾 ${escapeHtml(b.cachedFood || b.cachedCount || 0)}</span>
+                            <span class="bg-sky-50 text-sky-800 px-1.5 py-0.5 rounded">🃏 ${b.tucks || 0}</span>
+                            <span class="bg-emerald-50 text-emerald-800 px-1.5 py-0.5 rounded">🥚 ${b.eggs || 0}</span>
+                          </div>
+                        </div>
+                      `).join("")}
+                    </div>
+                  </div>
+                ` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+
+        <!-- Screenshots -->
         ${m.screenshots && m.screenshots.length ? `
           <div class="flex gap-2 overflow-x-auto pt-1">
             ${m.screenshots.map(src => `
@@ -1046,17 +1051,51 @@ function renderMatchesList() {
   }).join("");
 }
 
-function renderAnalytics() {
-  const total = matchesCache.length;
-  const wins = matchesCache.filter(m => m.result === "Win").length;
-  const winRate = total ? Math.round((wins / total) * 100) : 0;
-  const avgScore = total ? (matchesCache.reduce((sum, m) => sum + (m.totalScore || 0), 0) / total).toFixed(1) : "0";
-  const highScore = total ? Math.max(...matchesCache.map(m => m.totalScore || 0)) : 0;
+function updatePlayerFilterOptions() {
+  const select = document.getElementById("analyticsPlayerFilter");
+  const currentVal = select.value;
+  const namesSet = new Set();
+  matchesCache.forEach(raw => {
+    const m = normalizeMatch(raw);
+    m.players.forEach(p => {
+      if (p.name && p.name.trim()) namesSet.add(p.name.trim());
+    });
+  });
+
+  const sortedNames = Array.from(namesSet).sort();
+  select.innerHTML = `<option value="__ALL__">All Players Combined</option>` +
+    sortedNames.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+
+  if (sortedNames.includes(currentVal)) select.value = currentVal;
+}
+
+window.renderAnalytics = function() {
+  const filterName = document.getElementById("analyticsPlayerFilter").value;
+  const entries = [];
+
+  matchesCache.forEach(raw => {
+    const m = normalizeMatch(raw);
+    const topScore = m.players.length ? Math.max(...m.players.map(p => p.totalScore || 0)) : 0;
+    m.players.forEach(p => {
+      if (filterName === "__ALL__" || (p.name || "").trim() === filterName) {
+        entries.push({
+          ...p,
+          isWin: topScore > 0 && (p.totalScore || 0) === topScore
+        });
+      }
+    });
+  });
+
+  const totalEntries = entries.length;
+  const wins = entries.filter(e => e.isWin).length;
+  const winRate = totalEntries ? Math.round((wins / totalEntries) * 100) : 0;
+  const avgScore = totalEntries ? (entries.reduce((sum, e) => sum + (e.totalScore || 0), 0) / totalEntries).toFixed(1) : "0";
+  const highScore = totalEntries ? Math.max(...entries.map(e => e.totalScore || 0)) : 0;
 
   document.getElementById("analyticsKpiGrid").innerHTML = `
     <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm">
-      <span class="text-[11px] uppercase font-bold text-slate-400">Matches</span>
-      <div class="text-2xl font-extrabold text-slate-800 mt-0.5">${total}</div>
+      <span class="text-[11px] uppercase font-bold text-slate-400">Player Logs</span>
+      <div class="text-2xl font-extrabold text-slate-800 mt-0.5">${totalEntries}</div>
     </div>
     <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm">
       <span class="text-[11px] uppercase font-bold text-slate-400">Win Rate</span>
@@ -1083,7 +1122,7 @@ function renderAnalytics() {
   ];
   const catContainer = document.getElementById("categoryBarsContainer");
   catContainer.innerHTML = cats.map(c => {
-    const avg = total ? (matchesCache.reduce((s, m) => s + ((m.scores && m.scores[c.key]) || 0), 0) / total) : 0;
+    const avg = totalEntries ? (entries.reduce((s, e) => s + ((e.scores && e.scores[c.key]) || 0), 0) / totalEntries) : 0;
     const pct = Math.min(100, (avg / 50) * 100);
     return `
       <div class="space-y-1">
@@ -1099,8 +1138,8 @@ function renderAnalytics() {
   }).join("");
 
   const birdMap = {};
-  matchesCache.forEach(m => {
-    (m.birds || []).forEach(b => {
+  entries.forEach(e => {
+    (e.birds || []).forEach(b => {
       const key = (b.name || "").trim();
       if (!key) return;
       if (!birdMap[key]) birdMap[key] = { name: key, count: 0, cached: 0, tucks: 0, eggs: 0 };
@@ -1118,7 +1157,7 @@ function renderAnalytics() {
   } else {
     tbody.innerHTML = sortedBirds.map(b => `
       <tr>
-        <td class="py-2 font-bold text-slate-800">${b.name}</td>
+        <td class="py-2 font-bold text-slate-800">${escapeHtml(b.name)}</td>
         <td class="py-2 text-center">${b.count}</td>
         <td class="py-2 text-center">${(b.cached / b.count).toFixed(1)}</td>
         <td class="py-2 text-center">${(b.tucks / b.count).toFixed(1)}</td>
@@ -1126,65 +1165,182 @@ function renderAnalytics() {
       </tr>
     `).join("");
   }
+};
+
+// ==================== 6. LOG / EDIT MATCH MODAL + MULTI-PLAYER AI PARSER ====================
+function renderScreenshotPreviews() {
+  document.getElementById("uploadedCountBadge").textContent = `${pendingScreenshots.length} image(s) attached`;
+  const row = document.getElementById("screenshotPreviewRow");
+  row.innerHTML = pendingScreenshots.map((src, idx) => `
+    <div class="relative shrink-0">
+      <img src="${src}" class="h-14 w-20 object-cover rounded-lg border border-emerald-300" />
+      <button type="button" onclick="removePendingScreenshot(${idx})" title="Remove image"
+        class="absolute -top-1.5 -right-1.5 bg-rose-600 text-white rounded-full w-4 h-4 text-[10px] font-bold flex items-center justify-center shadow">&times;</button>
+    </div>
+  `).join("");
 }
 
-// ==================== 6. LOG NEW MATCH + FAST GEMINI SCREENSHOT PARSER ====================
-window.openNewMatchModal = function() {
-  pendingScreenshots = [];
+window.removePendingScreenshot = function(idx) {
+  pendingScreenshots.splice(idx, 1);
+  renderScreenshotPreviews();
+};
+
+window.openMatchModal = function(matchId = null) {
+  editingMatchId = matchId;
   document.getElementById("matchScreenshotsInput").value = "";
-  document.getElementById("screenshotPreviewRow").innerHTML = "";
-  document.getElementById("uploadedCountBadge").textContent = "0 images attached";
   document.getElementById("aiParseStatus").classList.add("hidden");
-  document.getElementById("mDate").value = new Date().toISOString().split("T")[0];
-  document.getElementById("mPlayer").value = currentUser?.displayName?.split(" ")[0] || "You";
-  document.getElementById("mResult").value = "Win";
-  ["sBirds", "sBonus", "sGoals", "sEggs", "sCached", "sTucks", "sNectar"].forEach(id => document.getElementById(id).value = 0);
-  document.getElementById("mBonusCards").value = "";
-  document.getElementById("birdFormRows").innerHTML = "";
-  addBirdFormRow();
-  recalcModalTotal();
-  document.getElementById("newMatchModal").classList.remove("hidden");
+  const container = document.getElementById("playerCardsContainer");
+  container.innerHTML = "";
+
+  if (matchId) {
+    const raw = matchesCache.find(item => item.id === matchId);
+    if (!raw) return;
+    const m = normalizeMatch(raw);
+    document.getElementById("matchModalTitle").textContent = "Edit Match Details";
+    document.getElementById("saveMatchBtn").textContent = "Update Match";
+    document.getElementById("mDate").value = m.date || new Date().toISOString().split("T")[0];
+    document.getElementById("mNotes").value = m.notes || "";
+    pendingScreenshots = [...(m.screenshots || [])];
+    renderScreenshotPreviews();
+    m.players.forEach(p => addPlayerCard(p));
+  } else {
+    document.getElementById("matchModalTitle").textContent = "Log Wingspan Match";
+    document.getElementById("saveMatchBtn").textContent = "Save Match";
+    document.getElementById("mDate").value = new Date().toISOString().split("T")[0];
+    document.getElementById("mNotes").value = "";
+    pendingScreenshots = [];
+    renderScreenshotPreviews();
+    const defaultName = currentUser?.displayName?.split(" ")[0] || "You";
+    addPlayerCard({ name: defaultName });
+    addPlayerCard({ name: "Player 2" });
+  }
+
+  document.getElementById("matchModal").classList.remove("hidden");
 };
 
-window.closeNewMatchModal = function() {
-  document.getElementById("newMatchModal").classList.add("hidden");
+window.closeMatchModal = function() {
+  editingMatchId = null;
+  document.getElementById("matchModal").classList.add("hidden");
 };
 
-window.recalcModalTotal = function() {
-  const ids = ["sBirds", "sBonus", "sGoals", "sEggs", "sCached", "sTucks", "sNectar"];
-  const sum = ids.reduce((acc, id) => acc + Number(document.getElementById(id).value || 0), 0);
-  document.getElementById("mTotalScorePreview").textContent = sum;
+window.recalcPlayerCardTotal = function(el) {
+  const card = el.closest(".player-form-card");
+  if (!card) return;
+  const sum = Array.from(card.querySelectorAll(".p-score")).reduce((acc, inp) => acc + Number(inp.value || 0), 0);
+  card.querySelector(".p-total-preview").textContent = sum;
 };
 
-window.addBirdFormRow = function(data = {}) {
-  const container = document.getElementById("birdFormRows");
+window.addPlayerCard = function(data = {}) {
+  const container = document.getElementById("playerCardsContainer");
+  const idx = container.children.length + 1;
+  const s = data.scores || {};
+  const initTotal = (s.birds || 0) + (s.bonus || 0) + (s.goals || 0) + (s.eggs || 0) + (s.cached || 0) + (s.tucks || 0) + (s.nectar || 0);
+
+  const card = document.createElement("div");
+  card.className = "player-form-card bg-slate-50 border border-slate-300/90 rounded-2xl p-3.5 space-y-3";
+  card.innerHTML = `
+    <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
+      <div class="flex items-center gap-2 flex-1">
+        <span class="text-xs font-extrabold text-emerald-900 bg-emerald-100 px-2 py-0.5 rounded-md">P${idx}</span>
+        <input type="text" placeholder="Player Name" value="${escapeHtml(data.name || `Player ${idx}`)}"
+          class="p-name flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-bold bg-white" />
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-sm font-extrabold text-emerald-800">Total: <span class="p-total-preview">${initTotal}</span></span>
+        <button type="button" onclick="this.closest('.player-form-card').remove()" title="Remove Player"
+          class="text-rose-500 hover:text-rose-700 font-bold text-lg px-1">&times;</button>
+      </div>
+    </div>
+
+    <!-- 7 Score Inputs -->
+    <div class="grid grid-cols-4 sm:grid-cols-7 gap-1.5 text-center">
+      <div>
+        <span class="block text-[10px] font-bold text-slate-500">Birds</span>
+        <input type="number" min="0" value="${s.birds ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="birds" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
+      </div>
+      <div>
+        <span class="block text-[10px] font-bold text-slate-500">Bonus</span>
+        <input type="number" min="0" value="${s.bonus ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="bonus" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
+      </div>
+      <div>
+        <span class="block text-[10px] font-bold text-slate-500">Goals</span>
+        <input type="number" min="0" value="${s.goals ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="goals" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
+      </div>
+      <div>
+        <span class="block text-[10px] font-bold text-slate-500">Eggs</span>
+        <input type="number" min="0" value="${s.eggs ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="eggs" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
+      </div>
+      <div>
+        <span class="block text-[10px] font-bold text-slate-500">Cached</span>
+        <input type="number" min="0" value="${s.cached ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="cached" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
+      </div>
+      <div>
+        <span class="block text-[10px] font-bold text-slate-500">Tucks</span>
+        <input type="number" min="0" value="${s.tucks ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="tucks" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
+      </div>
+      <div>
+        <span class="block text-[10px] font-bold text-slate-500">Nectar</span>
+        <input type="number" min="0" value="${s.nectar ?? 0}" oninput="recalcPlayerCardTotal(this)" data-key="nectar" class="p-score w-full border border-slate-300 rounded-lg py-1 text-center text-xs font-bold bg-white" />
+      </div>
+    </div>
+
+    <!-- Bonus Cards -->
+    <div>
+      <input type="text" placeholder="Bonus Cards (e.g. Anatomist (7), Historian (6))"
+        value="${escapeHtml((data.bonusCards || []).join(", "))}"
+        class="p-bonus-cards w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white" />
+    </div>
+
+    <!-- Player's Birds -->
+    <div class="space-y-1.5">
+      <div class="flex justify-between items-center">
+        <span class="text-[10px] font-bold uppercase text-slate-500">Birds Played</span>
+        <button type="button" onclick="addBirdRowToPlayer(this)" class="text-[11px] font-bold text-emerald-700 hover:underline">+ Add Bird</button>
+      </div>
+      <div class="p-bird-rows space-y-1.5"></div>
+    </div>
+  `;
+
+  container.appendChild(card);
+  const birdContainer = card.querySelector(".p-bird-rows");
+  if (Array.isArray(data.birds) && data.birds.length > 0) {
+    data.birds.forEach(b => appendBirdRowElement(birdContainer, b));
+  }
+};
+
+window.addBirdRowToPlayer = function(btn) {
+  const birdContainer = btn.closest(".player-form-card").querySelector(".p-bird-rows");
+  appendBirdRowElement(birdContainer, {});
+};
+
+function appendBirdRowElement(container, data = {}) {
   const row = document.createElement("div");
-  row.className = "bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2 relative";
+  row.className = "b-row bg-white border border-slate-200 rounded-lg p-2 space-y-1.5";
   row.innerHTML = `
-    <div class="flex gap-2">
-      <input type="text" placeholder="Bird Name (e.g. Common Raven)" value="${data.name || ""}" class="b-name flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white" />
-      <select class="b-habitat border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white">
+    <div class="flex gap-1.5">
+      <input type="text" placeholder="Bird Name" value="${escapeHtml(data.name || "")}" class="b-name flex-1 border border-slate-300 rounded px-2 py-1 text-xs font-semibold" />
+      <select class="b-habitat border border-slate-300 rounded px-1.5 py-1 text-xs bg-white">
         <option value="Forest" ${data.habitat === "Forest" ? "selected" : ""}>Forest</option>
         <option value="Grassland" ${data.habitat === "Grassland" ? "selected" : ""}>Grassland</option>
         <option value="Wetland" ${data.habitat === "Wetland" ? "selected" : ""}>Wetland</option>
       </select>
-      <button type="button" onclick="this.closest('div.bg-slate-50').remove()" class="text-rose-500 font-bold px-1.5 text-base">&times;</button>
+      <button type="button" onclick="this.closest('.b-row').remove()" class="text-rose-500 font-bold px-1 text-sm">&times;</button>
     </div>
-    <div class="grid grid-cols-4 gap-1.5 text-xs">
+    <div class="grid grid-cols-4 gap-1 text-xs">
       <div class="col-span-2">
-        <input type="text" placeholder="Cached Food (e.g. 2 Seed, 1 Fish)" value="${data.cachedFood || ""}" class="b-food w-full border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white" />
+        <input type="text" placeholder="Cached Food (e.g. 2 Seed)" value="${escapeHtml(data.cachedFood || "")}" class="b-food w-full border border-slate-300 rounded px-2 py-1 text-[11px]" />
       </div>
       <div>
-        <input type="number" min="0" placeholder="Cache #" value="${data.cachedCount ?? ""}" title="Total Cached Food Count" class="b-cache-num w-full border border-slate-300 rounded-lg px-2 py-1 text-xs text-center bg-white" />
+        <input type="number" min="0" placeholder="Cache #" value="${data.cachedCount ?? ""}" title="Total Cached Count" class="b-cache-num w-full border border-slate-300 rounded px-1.5 py-1 text-[11px] text-center" />
       </div>
       <div class="flex gap-1">
-        <input type="number" min="0" placeholder="Tucks" value="${data.tucks ?? ""}" title="Tucked Cards" class="b-tucks w-1/2 border border-slate-300 rounded-lg px-1 py-1 text-xs text-center bg-white" />
-        <input type="number" min="0" placeholder="Eggs" value="${data.eggs ?? ""}" title="Eggs Laid" class="b-eggs w-1/2 border border-slate-300 rounded-lg px-1 py-1 text-xs text-center bg-white" />
+        <input type="number" min="0" placeholder="Tucks" value="${data.tucks ?? ""}" title="Tucked Cards" class="b-tucks w-1/2 border border-slate-300 rounded px-1 py-1 text-[11px] text-center" />
+        <input type="number" min="0" placeholder="Eggs" value="${data.eggs ?? ""}" title="Eggs" class="b-eggs w-1/2 border border-slate-300 rounded px-1 py-1 text-[11px] text-center" />
       </div>
     </div>
   `;
   container.appendChild(row);
-};
+}
 
 function compressImageFile(file) {
   return new Promise(resolve => {
@@ -1213,9 +1369,7 @@ window.handleScreenshotUpload = async function(event) {
     const dataUrl = await compressImageFile(file);
     pendingScreenshots.push(dataUrl);
   }
-  document.getElementById("uploadedCountBadge").textContent = `${pendingScreenshots.length} image(s) attached`;
-  const row = document.getElementById("screenshotPreviewRow");
-  row.innerHTML = pendingScreenshots.map(src => `<img src="${src}" class="h-14 w-20 object-cover rounded-lg border border-emerald-300" />`).join("");
+  renderScreenshotPreviews();
 };
 
 window.autoFillFromScreenshots = async function() {
@@ -1237,7 +1391,7 @@ window.autoFillFromScreenshots = async function() {
   const btn = document.getElementById("aiParseBtn");
   btn.disabled = true;
   statusEl.classList.remove("hidden");
-  statusEl.textContent = "⚡ Fast-reading screenshots with Gemini AI...";
+  statusEl.textContent = "⚡ Extracting all players & boards with Gemini AI...";
 
   const imageParts = pendingScreenshots.map(dataUrl => ({
     inline_data: {
@@ -1246,17 +1400,21 @@ window.autoFillFromScreenshots = async function() {
     }
   }));
 
-  const promptText = `Extract Wingspan game data from these screenshots into strict JSON:
+  const promptText = `Extract all players' Wingspan game data from these screenshots (final scoreboard, player habitat mats, bonus cards) into strict JSON:
 {
-  "player": "Player name or You",
-  "result": "Win or Loss or Tie",
-  "scores": { "birds": 0, "bonus": 0, "goals": 0, "eggs": 0, "cached": 0, "tucks": 0, "nectar": 0 },
-  "bonusCards": ["Card Name (points)"],
-  "birds": [
-    { "name": "Bird Name", "habitat": "Forest or Grassland or Wetland", "cachedFood": "e.g. 2 Seed", "cachedCount": 2, "tucks": 0, "eggs": 2 }
+  "notes": "Optional game mode/expansion if visible",
+  "players": [
+    {
+      "name": "Player name",
+      "scores": { "birds": 0, "bonus": 0, "goals": 0, "eggs": 0, "cached": 0, "tucks": 0, "nectar": 0 },
+      "bonusCards": ["Card Name (points)"],
+      "birds": [
+        { "name": "Bird Name", "habitat": "Forest or Grassland or Wetland", "cachedFood": "e.g. 2 Seed", "cachedCount": 2, "tucks": 0, "eggs": 2 }
+      ]
+    }
   ]
 }
-Return ONLY raw JSON.`;
+Include every player visible on the scoreboard. Match any visible player mat birds to that player's name. Return ONLY raw JSON.`;
 
   const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
   let parsedData = null;
@@ -1293,89 +1451,78 @@ Return ONLY raw JSON.`;
 
   btn.disabled = false;
 
-  if (!parsedData) {
-    statusEl.textContent = `❌ Could not parse screenshots: ${lastError}. You can still enter fields manually below.`;
+  if (!parsedData || !Array.isArray(parsedData.players) || parsedData.players.length === 0) {
+    statusEl.textContent = `❌ Could not parse screenshots: ${lastError || "No player data detected"}. You can enter players manually below.`;
     return;
   }
 
-  if (parsedData.player) document.getElementById("mPlayer").value = parsedData.player;
-  if (parsedData.result) document.getElementById("mResult").value = parsedData.result;
-  if (parsedData.scores) {
-    document.getElementById("sBirds").value = parsedData.scores.birds ?? 0;
-    document.getElementById("sBonus").value = parsedData.scores.bonus ?? 0;
-    document.getElementById("sGoals").value = parsedData.scores.goals ?? 0;
-    document.getElementById("sEggs").value = parsedData.scores.eggs ?? 0;
-    document.getElementById("sCached").value = parsedData.scores.cached ?? 0;
-    document.getElementById("sTucks").value = parsedData.scores.tucks ?? 0;
-    document.getElementById("sNectar").value = parsedData.scores.nectar ?? 0;
-    recalcModalTotal();
-  }
-  if (Array.isArray(parsedData.bonusCards)) {
-    document.getElementById("mBonusCards").value = parsedData.bonusCards.join(", ");
-  }
-  if (Array.isArray(parsedData.birds) && parsedData.birds.length > 0) {
-    const birdContainer = document.getElementById("birdFormRows");
-    birdContainer.innerHTML = "";
-    parsedData.birds.forEach(b => addBirdFormRow(b));
+  if (parsedData.notes && !document.getElementById("mNotes").value) {
+    document.getElementById("mNotes").value = parsedData.notes;
   }
 
-  statusEl.textContent = "✅ Auto-filled! Review or correct any fields below, then tap Save Match.";
+  const container = document.getElementById("playerCardsContainer");
+  container.innerHTML = "";
+  parsedData.players.forEach(p => addPlayerCard(p));
+
+  statusEl.textContent = `✅ Auto-filled ${parsedData.players.length} player(s)! Review or edit any details below, then save.`;
 };
 
-window.saveNewMatch = async function() {
-  const scores = {
-    birds: Number(document.getElementById("sBirds").value || 0),
-    bonus: Number(document.getElementById("sBonus").value || 0),
-    goals: Number(document.getElementById("sGoals").value || 0),
-    eggs: Number(document.getElementById("sEggs").value || 0),
-    cached: Number(document.getElementById("sCached").value || 0),
-    tucks: Number(document.getElementById("sTucks").value || 0),
-    nectar: Number(document.getElementById("sNectar").value || 0)
-  };
-  const totalScore = Object.values(scores).reduce((a, b) => a + b, 0);
+window.saveMatchFromModal = async function() {
+  const playerCards = document.querySelectorAll("#playerCardsContainer .player-form-card");
+  if (playerCards.length === 0) {
+    alert("Please add at least one player.");
+    return;
+  }
 
-  const bonusRaw = document.getElementById("mBonusCards").value.trim();
-  const bonusCards = bonusRaw ? bonusRaw.split(",").map(s => s.trim()).filter(Boolean) : [];
-
-  const birdRows = document.querySelectorAll("#birdFormRows > div");
-  const birds = [];
-  birdRows.forEach(row => {
-    const name = row.querySelector(".b-name").value.trim();
-    if (!name) return;
-    const foodStr = row.querySelector(".b-food").value.trim();
-    const cacheNumInput = row.querySelector(".b-cache-num").value;
-    const inferredCount = cacheNumInput !== "" ? Number(cacheNumInput) : (foodStr.match(/\d+/g) || []).reduce((a, b) => a + Number(b), 0);
-    birds.push({
-      name,
-      habitat: row.querySelector(".b-habitat").value,
-      cachedFood: foodStr || "None",
-      cachedCount: inferredCount,
-      tucks: Number(row.querySelector(".b-tucks").value || 0),
-      eggs: Number(row.querySelector(".b-eggs").value || 0)
+  const players = [];
+  playerCards.forEach((card, idx) => {
+    const name = card.querySelector(".p-name").value.trim() || `Player ${idx + 1}`;
+    const scores = {};
+    card.querySelectorAll(".p-score").forEach(inp => {
+      scores[inp.dataset.key] = Number(inp.value || 0);
     });
+    const totalScore = Object.values(scores).reduce((a, b) => a + b, 0);
+
+    const bonusRaw = card.querySelector(".p-bonus-cards").value.trim();
+    const bonusCards = bonusRaw ? bonusRaw.split(",").map(s => s.trim()).filter(Boolean) : [];
+
+    const birds = [];
+    card.querySelectorAll(".b-row").forEach(row => {
+      const bName = row.querySelector(".b-name").value.trim();
+      if (!bName) return;
+      const foodStr = row.querySelector(".b-food").value.trim();
+      const cacheNumInput = row.querySelector(".b-cache-num").value;
+      const inferredCount = cacheNumInput !== "" ? Number(cacheNumInput) : (foodStr.match(/\d+/g) || []).reduce((a, b) => a + Number(b), 0);
+      birds.push({
+        name: bName,
+        habitat: row.querySelector(".b-habitat").value,
+        cachedFood: foodStr || "None",
+        cachedCount: inferredCount,
+        tucks: Number(row.querySelector(".b-tucks").value || 0),
+        eggs: Number(row.querySelector(".b-eggs").value || 0)
+      });
+    });
+
+    players.push({ name, scores, totalScore, bonusCards, birds });
   });
 
-  // Keep payload under Firestore's 1MB document limit when syncing to cloud
+  // Keep payload under Firestore's 1MB document limit
   let safeScreenshots = [...pendingScreenshots];
   while (safeScreenshots.length > 0 && JSON.stringify(safeScreenshots).length > 850000) {
     safeScreenshots.pop();
   }
 
-  const newMatch = {
-    id: "match-" + Date.now(),
+  const matchRecord = {
+    id: editingMatchId || ("match-" + Date.now()),
     date: document.getElementById("mDate").value || new Date().toISOString().split("T")[0],
-    player: document.getElementById("mPlayer").value.trim() || "You",
-    result: document.getElementById("mResult").value,
-    scores,
-    totalScore,
-    bonusCards,
-    birds,
+    notes: document.getElementById("mNotes").value.trim(),
+    players,
     screenshots: safeScreenshots
   };
 
   try {
-    await saveMatchRecord(newMatch);
-    closeNewMatchModal();
+    await saveMatchRecord(matchRecord);
+    closeMatchModal();
   } catch (err) {
     alert("Error saving match: " + err.message);
   }
@@ -1393,43 +1540,56 @@ function downloadFile(filename, content, mimeType) {
 }
 
 window.exportMatchesCSV = function() {
-  const headers = ["Match_ID", "Date", "Player", "Result", "Total_Score", "Birds", "Bonus_Cards_Pts", "Round_Goals", "Eggs", "Cached_Food", "Tucked_Cards", "Nectar", "Bonus_Card_Names", "Birds_Played_Count"];
-  const rows = matchesCache.map(m => [
-    m.id,
-    m.date,
-    `"${(m.player || "").replace(/"/g, '""')}"`,
-    m.result,
-    m.totalScore,
-    m.scores.birds,
-    m.scores.bonus,
-    m.scores.goals,
-    m.scores.eggs,
-    m.scores.cached,
-    m.scores.tucks,
-    m.scores.nectar || 0,
-    `"${(m.bonusCards || []).join("; ").replace(/"/g, '""')}"`,
-    (m.birds || []).length
-  ].join(","));
+  const headers = ["Match_ID", "Date", "Notes", "Player", "Rank", "Is_Winner", "Total_Score", "Birds", "Bonus_Cards_Pts", "Round_Goals", "Eggs", "Cached_Food", "Tucked_Cards", "Nectar", "Bonus_Card_Names", "Birds_Played_Count"];
+  const rows = [];
+  matchesCache.forEach(raw => {
+    const m = normalizeMatch(raw);
+    const sorted = [...m.players].sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0));
+    const topScore = sorted.length ? Math.max(...sorted.map(p => p.totalScore || 0)) : 0;
+    sorted.forEach((p, idx) => {
+      const s = p.scores || {};
+      rows.push([
+        m.id,
+        m.date,
+        `"${(m.notes || "").replace(/"/g, '""')}"`,
+        `"${(p.name || "").replace(/"/g, '""')}"`,
+        idx + 1,
+        (topScore > 0 && (p.totalScore || 0) === topScore) ? "Yes" : "No",
+        p.totalScore || 0,
+        s.birds || 0,
+        s.bonus || 0,
+        s.goals || 0,
+        s.eggs || 0,
+        s.cached || 0,
+        s.tucks || 0,
+        s.nectar || 0,
+        `"${(p.bonusCards || []).join("; ").replace(/"/g, '""')}"`,
+        (p.birds || []).length
+      ].join(","));
+    });
+  });
   downloadFile(`wingspan-matches-${new Date().toISOString().split("T")[0]}.csv`, [headers.join(","), ...rows].join("\n"), "text/csv;charset=utf-8;");
 };
 
 window.exportBirdsCSV = function() {
-  const headers = ["Match_ID", "Date", "Player", "Result", "Bird_Name", "Habitat", "Cached_Food_Detail", "Cached_Food_Count", "Tucked_Cards", "Eggs"];
+  const headers = ["Match_ID", "Date", "Player", "Bird_Name", "Habitat", "Cached_Food_Detail", "Cached_Food_Count", "Tucked_Cards", "Eggs"];
   const rows = [];
-  matchesCache.forEach(m => {
-    (m.birds || []).forEach(b => {
-      rows.push([
-        m.id,
-        m.date,
-        `"${(m.player || "").replace(/"/g, '""')}"`,
-        m.result,
-        `"${(b.name || "").replace(/"/g, '""')}"`,
-        b.habitat || "",
-        `"${(b.cachedFood || "").replace(/"/g, '""')}"`,
-        b.cachedCount || 0,
-        b.tucks || 0,
-        b.eggs || 0
-      ].join(","));
+  matchesCache.forEach(raw => {
+    const m = normalizeMatch(raw);
+    m.players.forEach(p => {
+      (p.birds || []).forEach(b => {
+        rows.push([
+          m.id,
+          m.date,
+          `"${(p.name || "").replace(/"/g, '""')}"`,
+          `"${(b.name || "").replace(/"/g, '""')}"`,
+          b.habitat || "",
+          `"${(b.cachedFood || "").replace(/"/g, '""')}"`,
+          b.cachedCount || 0,
+          b.tucks || 0,
+          b.eggs || 0
+        ].join(","));
+      });
     });
   });
   downloadFile(`wingspan-birds-${new Date().toISOString().split("T")[0]}.csv`, [headers.join(","), ...rows].join("\n"), "text/csv;charset=utf-8;");
@@ -1446,8 +1606,8 @@ window.importFullJSON = async function(event) {
   try {
     const imported = JSON.parse(text);
     if (!Array.isArray(imported)) throw new Error("Invalid backup format");
-    for (const m of imported) {
-      await saveMatchRecord(m);
+    for (const item of imported) {
+      await saveMatchRecord(normalizeMatch(item));
     }
     alert(`Successfully imported ${imported.length} match(es)!`);
   } catch (err) {
