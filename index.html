@@ -6,6 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#1e3a2f" />
+  <link rel="manifest" href="./manifest.json" />
   <title>Wingspan Companion</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -2166,6 +2167,11 @@ window.openLightbox = function(src) {
   matchesCache = await getLocalMatches();
   renderMatchesAndAnalytics();
 })();
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
 </script>
 </body>
 </html>
