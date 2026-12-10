@@ -231,17 +231,17 @@
     <!-- ==================== LANDING PAGE (2x2 HOME GRID) ==================== -->
     <section id="tab-home" class="space-y-4">
       <!-- Welcome Banner -->
-      <div class="welcome-banner rounded-2xl p-5 flex items-center justify-between gap-4">
+      <div class="welcome-banner rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4">
         <div>
           <span class="welcome-kicker text-[11px] uppercase tracking-widest font-bold">Tabletop & Digital Toolkit</span>
           <h2 class="welcome-title text-xl sm:text-2xl font-extrabold mt-0.5 tracking-tight">Welcome to Wingspan Companion</h2>
           <p class="welcome-sub text-xs sm:text-sm mt-1">Track bird-block time across timezones, pace multiplayer turns, and archive your scores.</p>
         </div>
-        <span class="text-4xl sm:text-5xl shrink-0">🦉</span>
+        <span class="text-4xl sm:text-5xl select-none shrink-0">🦉</span>
       </div>
 
       <!-- 2x2 Grid -->
-      <div class="grid grid-cols-2 gap-3.5">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <!-- Card 1: Time (Live Current WS Time) -->
         <button type="button" onclick="switchTab('time')"
           class="landing-card bg-white hover:bg-emerald-50/40 border border-slate-200/90 rounded-2xl p-4 shadow-sm hover:shadow-md text-left flex flex-col justify-between min-h-[156px]">
@@ -329,7 +329,7 @@
                 <span class="inline-block text-[10px] uppercase tracking-[0.18em] text-[#f39a9d] font-bold">
                   Current Wingspan Time
                 </span>
-                <div id="liveWingspanTime" class="text-3xl sm:text-4xl font-extrabold mt-1.5 tracking-tight text-[#f2f3d9] lg:whitespace-nowrap">--</div>
+                <div id="liveWingspanTime" class="font-display text-3xl sm:text-4xl font-extrabold mt-1.5 tracking-tight text-[#f2f3d9] lg:whitespace-nowrap">--</div>
               </div>
               <span id="liveBirdIcon" class="inline-flex items-center justify-center text-[#f2f3d9] bg-[#694131] rounded-xl p-2.5 shrink-0"></span>
             </div>
@@ -2539,17 +2539,12 @@ window.switchTab = function(tabName) {
     if (navBtn) navBtn.classList.toggle("active", t === tabName);
   });
 
-  // Expand container on desktop for sub-tabs while keeping Home compact
+  // Match container width on desktop across Home and all sub-tabs
   const mainEl = document.getElementById("appMainContainer");
   const navInner = document.getElementById("bottomNavInner");
   if (mainEl && navInner) {
-    if (tabName !== "home") {
-      mainEl.className = "max-w-2xl lg:max-w-6xl mx-auto px-4 py-4 space-y-4 transition-[max-width] duration-150";
-      navInner.className = "max-w-2xl lg:max-w-6xl mx-auto grid grid-cols-4 h-16 transition-[max-width] duration-150";
-    } else {
-      mainEl.className = "max-w-2xl mx-auto px-4 py-4 space-y-4 transition-[max-width] duration-150";
-      navInner.className = "max-w-2xl mx-auto grid grid-cols-4 h-16 transition-[max-width] duration-150";
-    }
+    mainEl.className = "max-w-2xl lg:max-w-6xl mx-auto px-4 py-4 space-y-4 transition-[max-width] duration-150";
+    navInner.className = "max-w-2xl lg:max-w-6xl mx-auto grid grid-cols-4 h-16 transition-[max-width] duration-150";
   }
 
   window.scrollTo({ top: 0, behavior: "smooth" });
