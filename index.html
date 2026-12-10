@@ -27,6 +27,12 @@
     .landing-card:active {
       transform: scale(0.97);
     }
+    .exp-badge-btn {
+      transition: transform 0.12s ease, opacity 0.12s ease, box-shadow 0.12s ease;
+    }
+    .exp-badge-btn:active {
+      transform: scale(0.93);
+    }
     ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
   </style>
@@ -58,7 +64,7 @@
       </div>
     </div>
 
-    <div class="flex items-center gap-2 shrink-0">
+    <div class="flex items-center gap-2 shrink-0 relative z-10">
       <!-- Auth Button -->
       <button id="authActionBtn" onclick="handleAuthClick()" class="h-8 bg-white text-[#1e3a2f] hover:bg-emerald-50 text-xs font-bold px-3 rounded-lg shadow-sm transition flex items-center justify-center gap-1.5">
         <span>☁️</span>
@@ -494,9 +500,18 @@
           <input type="date" id="mDate" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm" />
         </div>
         <div>
-          <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Match Notes / Expansion (Optional)</label>
-          <input type="text" id="mNotes" placeholder="e.g. Oceania + Europe, 3P" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm" />
+          <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Match Notes (Optional)</label>
+          <input type="text" id="mNotes" placeholder="e.g. Tournament round 2, close finish" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm" />
         </div>
+      </div>
+
+      <!-- Step 4b: Expansions Icon Selector -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <label class="block text-[11px] font-bold uppercase text-slate-500">Expansions Used</label>
+          <span id="selectedExpansionsLabel" class="text-[11px] font-semibold text-emerald-800 truncate">None selected</span>
+        </div>
+        <div id="expansionIconRow" class="flex flex-wrap items-center gap-2"></div>
       </div>
 
       <!-- Step 5: All Players Scorecards -->
@@ -599,10 +614,84 @@ try {
 let currentUser = null;
 let unsubscribeCloud = null;
 
+// ==================== EXPANSION BADGE DEFINITIONS ====================
+const EXPANSION_DEFS = [
+  {
+    id: "base",
+    name: "Base Board",
+    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="17" fill="#3272A8"/><path d="M9.5 24.5V11.5L15.5 24.5V11.5M19.5 24.5L23 11.5L26.5 24.5M20.6 20.5H25.4" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  },
+  {
+    id: "swift_start",
+    name: "Swift Start",
+    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="17" fill="#1F6C8C"/><path d="M15.8 13.5C15.8 11.5 11.2 11.3 11.2 14.3C11.2 17.5 16 17.8 16 21.5C16 24.6 11 24.5 11 22M24.8 13.5C24.8 11.5 20.2 11.3 20.2 14.3C20.2 17.5 25 17.8 25 21.5C25 24.6 20 24.5 20 22" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  },
+  {
+    id: "americas",
+    name: "Americas",
+    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="17" fill="#7CA856"/><path d="M9 24.5L12.5 11.5L16 24.5M10.2 20.5H14.8M19.5 24.5V15.5L22.5 20.5L25.5 15.5V24.5" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  },
+  {
+    id: "asia",
+    name: "Asia",
+    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="17" fill="#B50938"/><path d="M13.5 24.5L18 11.5L22.5 24.5M15 20.2H21" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  },
+  {
+    id: "european",
+    name: "European",
+    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="17" fill="#6F5B9E"/><path d="M21.5 12H14.5V24H21.5M14.5 18H20" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  },
+  {
+    id: "oceania",
+    name: "Oceania",
+    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="17" fill="#F2BA49"/><ellipse cx="18" cy="18" rx="4.2" ry="6.5" fill="none" stroke="#FFFFFF" stroke-width="2.6"/></svg>`
+  },
+  {
+    id: "us_fan",
+    name: "US Fan Pack",
+    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="16" fill="#FFFFFF" stroke="#183863" stroke-width="2"/><polygon points="18,4 21.5,13.5 31.5,13.5 23.5,19.5 26.5,29 18,23 9.5,29 12.5,19.5 4.5,13.5 14.5,13.5" fill="#183863"/></svg>`
+  },
+  {
+    id: "nz_fan",
+    name: "NZ Fan Pack",
+    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M31 18A13 13 0 1 0 7 25C4 19 6 9 16 7C25 5 31 12 29 20C27 26 20 29 15 26C11 23 11 17 15 15C18 13.5 21 15.5 20.5 18.5C20 20.5 17.5 21 16.5 19.5" fill="none" stroke="#CC141D" stroke-width="4.5" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: "british_fan",
+    name: "British Fan Pack",
+    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><defs><clipPath id="ukClip"><circle cx="18" cy="18" r="17"/></clipPath></defs><g clip-path="url(#ukClip)"><rect width="36" height="36" fill="#012169"/><path d="M0,0 L36,36 M36,0 L0,36" stroke="#FFFFFF" stroke-width="6"/><path d="M0,0 L36,36 M36,0 L0,36" stroke="#C8102E" stroke-width="2.5"/><path d="M18,0 V36 M0,18 H36" stroke="#FFFFFF" stroke-width="9"/><path d="M18,0 V36 M0,18 H36" stroke="#C8102E" stroke-width="5"/></g></svg>`
+  },
+  {
+    id: "central_eu_fan",
+    name: "Central Europe Fan Pack",
+    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="17" fill="#003399"/><polygon points="18,5 21.3,14.2 31,14.2 23.2,20 26.2,29.2 18,23.5 9.8,29.2 12.8,20 5,14.2 14.7,14.2" fill="#FFCC00"/></svg>`
+  },
+  {
+    id: "canada_fan",
+    name: "Canada Fan Pack",
+    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 3L20.5 9.5L25 8.5L23.5 15L29.5 14L27.5 18.5L31 20.5L24.5 24.5L25.5 27.5H19.2V33H16.8V27.5H10.5L11.5 24.5L5 20.5L8.5 18.5L6.5 14L12.5 15L11 8.5L15.5 9.5Z" fill="#D52B1E"/></svg>`
+  }
+];
+
+function renderExpansionBadgesInline(expansionIds = []) {
+  if (!Array.isArray(expansionIds) || expansionIds.length === 0) return "";
+  const matched = expansionIds
+    .map(id => EXPANSION_DEFS.find(e => e.id === id))
+    .filter(Boolean);
+  if (matched.length === 0) return "";
+  return `
+    <div class="flex flex-wrap items-center gap-1.5 pt-1">
+      ${matched.map(exp => `
+        <span title="${escapeHtml(exp.name)}" class="inline-flex items-center gap-1 bg-slate-100 border border-slate-200/80 rounded-full pr-2 pl-0.5 py-0.5 text-[10px] font-semibold text-slate-700">
+          <span class="w-4 h-4 inline-block shrink-0">${exp.svg}</span>
+          <span>${escapeHtml(exp.name)}</span>
+        </span>
+      `).join("")}
+    </div>
+  `;
+}
+
 // ==================== 1. WINGSPAN TIME ENGINE (UTC-ANCHORED) ====================
-// Anchored to UTC so every user sees the exact same Wingspan hour simultaneously:
-// 00:00 UTC = Albatross 1 (6:00 PM CST / 7:00 PM CDT in Chicago; 7:00 PM EST / 8:00 PM EDT in Tampa)
-// 01:00 UTC = Albatross 2 (7:00 PM CST / 8:00 PM CDT in Chicago; 8:00 PM EST / 9:00 PM EDT in Tampa)
 const WINGSPAN_SCHEDULE = [
   { bird: "Albatross", icon: "🕊️", utcHours: [0, 1, 2] },
   { bird: "Buzzard",   icon: "🦅", utcHours: [3, 4, 5] },
@@ -630,13 +719,11 @@ function getLocalTimezoneShort() {
   }
 }
 
-// Convert a UTC hour (0-23) to the user's current local hour (0-23) including DST
 function utcHourToLocalHour(utcHour, refDate = new Date()) {
   const d = new Date(Date.UTC(refDate.getUTCFullYear(), refDate.getUTCMonth(), refDate.getUTCDate(), utcHour, 0, 0));
   return d.getHours();
 }
 
-// Convert a user's local hour (0-23) to the corresponding UTC hour (0-23) including DST
 function localHourToUtcHour(localHour, refDate = new Date()) {
   const d = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate(), localHour, 0, 0);
   return d.getUTCHours();
@@ -666,17 +753,14 @@ function updateLiveClock() {
   const now = new Date();
   const ws = getWingspanFromUtcHour(now.getUTCHours(), now.getUTCMinutes(), now);
 
-  // Time Tab elements
   document.getElementById("liveWingspanTime").textContent = ws.label;
   document.getElementById("liveBirdIcon").textContent = ws.icon;
   document.getElementById("liveLocalTime").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   document.getElementById("liveBlockRange").textContent = `${ws.bird} Block: ${ws.range}`;
 
-  // Home 2x2 Landing Card elements
   document.getElementById("homeCardWsTime").textContent = ws.label;
   document.getElementById("homeCardBirdIcon").textContent = ws.icon;
 
-  // Bottom Nav Time Tab elements
   document.getElementById("navTimeIcon").textContent = ws.icon;
   document.getElementById("navWsTimeLabel").textContent = ws.label;
 }
@@ -926,8 +1010,9 @@ let dbLocal = null;
 let matchesCache = [];
 let editingMatchId = null;
 let scoreboardScreenshots = [];
-let playerBoardScreenshots = []; // Array of arrays: [ [p1Img1, ...], [p2Img1, ...], ... ]
+let playerBoardScreenshots = [];
 let modalPlayerCount = 2;
+let selectedExpansions = [];
 
 function escapeHtml(str) {
   return String(str || "")
@@ -937,15 +1022,18 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-// Normalize legacy single-player matches to multi-player format seamlessly
 function normalizeMatch(m) {
   if (Array.isArray(m.players) && m.players.length > 0) {
-    return m;
+    return {
+      ...m,
+      expansions: Array.isArray(m.expansions) ? m.expansions : []
+    };
   }
   return {
     id: m.id,
     date: m.date,
     notes: m.notes || "",
+    expansions: Array.isArray(m.expansions) ? m.expansions : [],
     players: [
       {
         name: m.player || "You",
@@ -1032,7 +1120,38 @@ window.deleteMatch = async function(id) {
   }
 };
 
-// ==================== 6. LOG / EDIT MATCH MODAL + PER-PLAYER AI PARSER ====================
+// ==================== 6. LOG / EDIT MATCH MODAL + EXPANSIONS + PER-PLAYER AI PARSER ====================
+function renderExpansionSelector() {
+  const row = document.getElementById("expansionIconRow");
+  const label = document.getElementById("selectedExpansionsLabel");
+  if (!row) return;
+
+  const activeNames = selectedExpansions
+    .map(id => EXPANSION_DEFS.find(e => e.id === id)?.name)
+    .filter(Boolean);
+  label.textContent = activeNames.length ? activeNames.join(", ") : "None selected";
+
+  row.innerHTML = EXPANSION_DEFS.map(exp => {
+    const isSelected = selectedExpansions.includes(exp.id);
+    return `
+      <button type="button" onclick="toggleExpansionSelection('${exp.id}')" title="${escapeHtml(exp.name)}"
+        class="exp-badge-btn relative w-9 h-9 rounded-full p-0.5 flex items-center justify-center focus:outline-none ${isSelected ? "ring-2 ring-emerald-700 ring-offset-2 opacity-100 scale-105 shadow-sm" : "opacity-45 hover:opacity-80"}">
+        ${exp.svg}
+      </button>
+    `;
+  }).join("");
+}
+
+window.toggleExpansionSelection = function(expId) {
+  const idx = selectedExpansions.indexOf(expId);
+  if (idx === -1) {
+    selectedExpansions.push(expId);
+  } else {
+    selectedExpansions.splice(idx, 1);
+  }
+  renderExpansionSelector();
+};
+
 function renderScoreboardPreviews() {
   document.getElementById("scoreboardCountBadge").textContent = `${scoreboardScreenshots.length} attached`;
   const row = document.getElementById("scoreboardPreviewRow");
@@ -1200,6 +1319,7 @@ window.openMatchModal = function(matchId = null) {
     document.getElementById("saveMatchBtn").textContent = "Update Match";
     document.getElementById("mDate").value = m.date || new Date().toISOString().split("T")[0];
     document.getElementById("mNotes").value = m.notes || "";
+    selectedExpansions = Array.isArray(m.expansions) ? [...m.expansions] : [];
 
     modalPlayerCount = Math.max(1, Math.min(5, m.players.length || 2));
     scoreboardScreenshots = Array.isArray(m.scoreboardScreenshots)
@@ -1215,11 +1335,13 @@ window.openMatchModal = function(matchId = null) {
     updatePlayerCountToggleUI();
     renderScoreboardPreviews();
     renderPerPlayerUploadSlots();
+    renderExpansionSelector();
   } else {
     document.getElementById("matchModalTitle").textContent = "Log Wingspan Match";
     document.getElementById("saveMatchBtn").textContent = "Save Match";
     document.getElementById("mDate").value = new Date().toISOString().split("T")[0];
     document.getElementById("mNotes").value = "";
+    selectedExpansions = [];
 
     modalPlayerCount = 2;
     scoreboardScreenshots = [];
@@ -1231,6 +1353,7 @@ window.openMatchModal = function(matchId = null) {
     updatePlayerCountToggleUI();
     renderScoreboardPreviews();
     renderPerPlayerUploadSlots();
+    renderExpansionSelector();
   }
 
   document.getElementById("matchModal").classList.remove("hidden");
@@ -1455,7 +1578,7 @@ Rules:
 2. Attribute birds and bonus cards ONLY from the Player Board Screenshot(s) explicitly labeled for that slotIndex (e.g., birds in Slot 0's board screenshots belong strictly to slotIndex 0, birds in Slot 1's board screenshots belong strictly to slotIndex 1).
 3. Return strict JSON matching this exact schema:
 {
-  "notes": "Optional game mode or expansion if visible",
+  "notes": "Optional match notes if visible",
   "players": [
     {
       "slotIndex": 0,
@@ -1565,7 +1688,6 @@ window.saveMatchFromModal = async function() {
     players.push({ name, scores, totalScore, bonusCards, birds });
   });
 
-  // Combine scoreboard + per-player board images for gallery display and keep under Firestore 1MB limit
   let safeScoreboard = [...scoreboardScreenshots];
   let safeBoards = playerBoardScreenshots.map(arr => Array.isArray(arr) ? [...arr] : []);
 
@@ -1586,7 +1708,6 @@ window.saveMatchFromModal = async function() {
     if (!trimmed) break;
   }
 
-  // Attach each player's board screenshots inside their player object (Firestore forbids nested 2D arrays)
   players.forEach((p, idx) => {
     p.boardScreenshots = safeBoards[idx] || [];
   });
@@ -1597,6 +1718,7 @@ window.saveMatchFromModal = async function() {
     id: editingMatchId || ("match-" + Date.now()),
     date: document.getElementById("mDate").value || new Date().toISOString().split("T")[0],
     notes: document.getElementById("mNotes").value.trim(),
+    expansions: [...selectedExpansions],
     players,
     scoreboardScreenshots: safeScoreboard,
     screenshots: combinedScreenshots
@@ -1709,15 +1831,16 @@ function renderMatchesList() {
 
     return `
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3.5">
-        <div class="flex justify-between items-start border-b border-slate-100 pb-2.5">
-          <div>
+        <div class="flex justify-between items-start border-b border-slate-100 pb-2.5 gap-2">
+          <div class="space-y-1 min-w-0">
             <div class="flex items-center gap-2">
               <span class="font-extrabold text-slate-800 text-base">${escapeHtml(m.date)}</span>
               <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${m.players.length} Player${m.players.length === 1 ? "" : "s"}</span>
             </div>
-            ${m.notes ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(m.notes)}</p>` : ""}
+            ${m.notes ? `<p class="text-xs text-slate-500">${escapeHtml(m.notes)}</p>` : ""}
+            ${renderExpansionBadgesInline(m.expansions)}
           </div>
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1.5 shrink-0">
             <button onclick="openMatchModal('${m.id}')" title="Edit Match"
               class="text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg transition">
               ✏️ Edit
@@ -1901,10 +2024,13 @@ function downloadFile(filename, content, mimeType) {
 }
 
 window.exportMatchesCSV = function() {
-  const headers = ["Match_ID", "Date", "Notes", "Player", "Rank", "Is_Winner", "Total_Score", "Birds", "Bonus_Cards_Pts", "Round_Goals", "Eggs", "Cached_Food", "Tucked_Cards", "Nectar", "Bonus_Card_Names", "Birds_Played_Count"];
+  const headers = ["Match_ID", "Date", "Expansions", "Notes", "Player", "Rank", "Is_Winner", "Total_Score", "Birds", "Bonus_Cards_Pts", "Round_Goals", "Eggs", "Cached_Food", "Tucked_Cards", "Nectar", "Bonus_Card_Names", "Birds_Played_Count"];
   const rows = [];
   matchesCache.forEach(raw => {
     const m = normalizeMatch(raw);
+    const expansionNames = (m.expansions || [])
+      .map(id => EXPANSION_DEFS.find(e => e.id === id)?.name || id)
+      .join(" | ");
     const sorted = [...m.players].sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0));
     const topScore = sorted.length ? Math.max(...sorted.map(p => p.totalScore || 0)) : 0;
     sorted.forEach((p, idx) => {
@@ -1912,6 +2038,7 @@ window.exportMatchesCSV = function() {
       rows.push([
         m.id,
         m.date,
+        `"${expansionNames.replace(/"/g, '""')}"`,
         `"${(m.notes || "").replace(/"/g, '""')}"`,
         `"${(p.name || "").replace(/"/g, '""')}"`,
         idx + 1,
