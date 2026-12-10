@@ -12,7 +12,7 @@
     * { -webkit-tap-highlight-color: transparent; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: #f4f6f3;
+      background-color: #1e3a2f;
       color: #1c2822;
       padding-bottom: 88px;
     }
@@ -34,23 +34,39 @@
 <body>
 
   <!-- ==================== TOP HEADER ==================== -->
-  <header class="bg-[#1e3a2f] text-white px-4 py-3 sticky top-0 z-30 shadow-md flex items-center justify-between gap-2">
-    <button type="button" onclick="switchTab('home')" title="Return to Home Screen" class="text-left min-w-0 group focus:outline-none">
-      <h1 class="text-base sm:text-lg font-bold tracking-tight flex items-center gap-1.5 truncate group-hover:text-emerald-200 transition">
-        <span>🪶</span> Wingspan Companion
-      </h1>
-      <p class="text-[11px] text-emerald-200/80 truncate" id="storageStatusBadge">Local Device Mode • Tap for Home</p>
-    </button>
+  <header class="bg-[#1e3a2f] text-white px-4 py-3 sticky top-0 z-30 shadow-md flex items-center justify-between gap-2 relative overflow-hidden">
+    <!-- Centered Outline Feather Watermark -->
+    <div class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-15" aria-hidden="true">
+      <svg class="w-11 h-11 text-emerald-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z" />
+        <line x1="16" y1="8" x2="2" y2="22" stroke-linecap="round" />
+        <line x1="17.5" y1="15" x2="9" y2="15" stroke-linecap="round" />
+      </svg>
+    </div>
+
+    <div class="flex items-center gap-3 min-w-0 relative z-10">
+      <button type="button" onclick="switchTab('home')" title="Return to Home Screen" class="shrink-0 text-emerald-200 hover:text-white transition focus:outline-none">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+      </button>
+      <div class="min-w-0">
+        <h1 class="text-base sm:text-lg font-bold tracking-tight truncate leading-tight">
+          Wingspan Companion
+        </h1>
+        <p class="text-[11px] text-emerald-200/80 truncate leading-tight mt-0.5" id="storageStatusBadge">Local Device Mode</p>
+      </div>
+    </div>
 
     <div class="flex items-center gap-2 shrink-0">
       <!-- Auth Button -->
-      <button id="authActionBtn" onclick="handleAuthClick()" class="bg-white text-[#1e3a2f] hover:bg-emerald-50 text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1.5">
+      <button id="authActionBtn" onclick="handleAuthClick()" class="h-8 bg-white text-[#1e3a2f] hover:bg-emerald-50 text-xs font-bold px-3 rounded-lg shadow-sm transition flex items-center justify-center gap-1.5">
         <span>☁️</span>
         <span id="authBtnLabel">Sign In to Sync</span>
       </button>
 
       <!-- Settings Button -->
-      <button onclick="openSettingsModal()" title="Settings" class="flex items-center gap-1 bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-600/50 text-xs font-semibold p-2 rounded-lg transition relative">
+      <button onclick="openSettingsModal()" title="Settings" class="h-8 flex items-center justify-center gap-1 bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-600/50 text-xs font-semibold px-2.5 rounded-lg transition relative">
         <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
         <span id="apiKeyDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
       </button>
@@ -62,7 +78,7 @@
     <!-- ==================== LANDING PAGE (2x2 HOME GRID) ==================== -->
     <section id="tab-home" class="space-y-5">
       <!-- Welcome Banner -->
-      <div class="bg-gradient-to-br from-[#1e3a2f] to-[#2c5343] text-white rounded-2xl p-5 shadow-lg flex items-center justify-between gap-4">
+      <div class="bg-[#1e3a2f] border border-emerald-700/60 text-white rounded-2xl p-5 flex items-center justify-between gap-4">
         <div>
           <span class="text-[11px] uppercase tracking-widest text-emerald-200 font-bold">Tabletop & Digital Toolkit</span>
           <h2 class="text-xl sm:text-2xl font-extrabold mt-0.5 tracking-tight">Welcome to Wingspan Companion</h2>
@@ -1189,9 +1205,11 @@ window.openMatchModal = function(matchId = null) {
     scoreboardScreenshots = Array.isArray(m.scoreboardScreenshots)
       ? [...m.scoreboardScreenshots]
       : [...(m.screenshots || [])];
-    playerBoardScreenshots = Array.from({ length: modalPlayerCount }, (_, idx) =>
-      Array.isArray(m.playerBoardScreenshots?.[idx]) ? [...m.playerBoardScreenshots[idx]] : []
-    );
+    playerBoardScreenshots = Array.from({ length: modalPlayerCount }, (_, idx) => {
+      if (Array.isArray(m.players?.[idx]?.boardScreenshots)) return [...m.players[idx].boardScreenshots];
+      if (Array.isArray(m.playerBoardScreenshots?.[idx])) return [...m.playerBoardScreenshots[idx]];
+      return [];
+    });
 
     m.players.slice(0, 5).forEach(p => addPlayerCard(p));
     updatePlayerCountToggleUI();
@@ -1568,6 +1586,11 @@ window.saveMatchFromModal = async function() {
     if (!trimmed) break;
   }
 
+  // Attach each player's board screenshots inside their player object (Firestore forbids nested 2D arrays)
+  players.forEach((p, idx) => {
+    p.boardScreenshots = safeBoards[idx] || [];
+  });
+
   const combinedScreenshots = [...safeScoreboard, ...safeBoards.flat()];
 
   const matchRecord = {
@@ -1576,7 +1599,6 @@ window.saveMatchFromModal = async function() {
     notes: document.getElementById("mNotes").value.trim(),
     players,
     scoreboardScreenshots: safeScoreboard,
-    playerBoardScreenshots: safeBoards,
     screenshots: combinedScreenshots
   };
 
@@ -1652,7 +1674,7 @@ if (auth) {
         badge.textContent = "Cloud Sync Error (Check Rules)";
       });
     } else {
-      badge.textContent = "Local Device Mode • Tap for Home";
+      badge.textContent = "Local Device Mode";
       authLabel.textContent = "Sign In to Sync";
       repoSub.textContent = "Local only — Sign in with Google to sync across devices";
       settingsText.textContent = "Not signed in. Matches are currently saved only on this device.";
@@ -1986,6 +2008,7 @@ function updateApiKeyBadge() {
 }
 
 window.switchTab = function(tabName) {
+  document.body.style.backgroundColor = (tabName === "home") ? "#1e3a2f" : "#f4f6f3";
   ["home", "time", "timer", "matches", "analytics"].forEach(t => {
     const sec = document.getElementById(`tab-${t}`);
     if (sec) sec.classList.toggle("hidden", t !== tabName);
@@ -2004,6 +2027,7 @@ window.openLightbox = function(src) {
 
 // ==================== INIT ====================
 (async function initApp() {
+  document.body.style.backgroundColor = "#1e3a2f";
   renderTimetable();
   updateLiveClock();
   setInterval(updateLiveClock, 1000);
