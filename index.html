@@ -662,7 +662,7 @@
       <div class="space-y-2">
         <label class="block text-xs font-bold uppercase text-slate-600">Google AI Studio API Key (Optional)</label>
         <p class="text-xs text-slate-500 leading-relaxed">
-          Paste a free API key from <a href="https://aistudio.google.com" target="_blank" class="text-emerald-700 underline font-semibold">aistudio.google.com</a> to enable automatic screenshot parsing. Stored locally in your browser.
+          Optional — bring your own free key from <a href="https://aistudio.google.com" target="_blank" class="text-emerald-700 underline font-semibold">aistudio.google.com</a> to enable automatic screenshot parsing today (stored locally in your browser only). <span class="text-slate-600 font-medium">A built-in, no-key scanner is in the works for a future update.</span>
         </p>
         <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono focus:outline-none focus:border-emerald-700" />
       </div>
@@ -745,6 +745,9 @@
           </svg>
           <span>Auto-Fill All Players & Boards (AI)</span>
         </button>
+        <div id="aiKeyHeadsUpBanner" class="bg-white/85 border border-emerald-200 rounded-lg px-3 py-2 text-[11px] text-slate-600 leading-relaxed">
+          <strong class="text-slate-800">Heads up:</strong> Screenshot auto-fill currently uses your own free Google AI Studio key (<button type="button" onclick="openSettingsModal()" class="text-emerald-800 font-bold underline hover:text-emerald-950">configure in Settings</button>). Prefer not to set up a key? You can still attach screenshots and enter scores manually—a seamless, no-key scanner is in the works!
+        </div>
         <p id="aiParseStatus" class="hidden text-xs text-center font-medium text-indigo-800"></p>
       </div>
 
@@ -2857,6 +2860,8 @@ function updateApiKeyBadge() {
   const dot = document.getElementById("apiKeyDot");
   dot.className = hasKey ? "w-2 h-2 rounded-full bg-emerald-400" : "w-2 h-2 rounded-full bg-amber-400";
   dot.title = hasKey ? "AI Key Configured" : "AI Key Not Set";
+  const headsUp = document.getElementById("aiKeyHeadsUpBanner");
+  if (headsUp) headsUp.classList.toggle("hidden", hasKey);
 }
 
 window.switchTab = function(tabName) {
