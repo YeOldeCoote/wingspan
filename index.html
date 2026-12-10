@@ -5,23 +5,150 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#1e3a2f" />
+  <meta id="themeColorMeta" name="theme-color" content="#1e3a2f" />
   <link rel="manifest" href="./manifest.json" />
   <title>Wingspan Companion</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     * { -webkit-tap-highlight-color: transparent; }
+
+    /* Adaptive Theme Tokens: Light Mode Default vs Device Dark Mode */
+    :root {
+      --app-bg: #f4f6f3;
+      --app-text: #1c2822;
+      --header-bg: #e7ede9;
+      --header-border: #d1ddd6;
+      --header-title: #1e3a2f;
+      --header-sub: #476859;
+      --header-icon: #1e3a2f;
+      --header-icon-hover: #0f241c;
+      --auth-btn-bg: #1e3a2f;
+      --auth-btn-text: #ffffff;
+      --auth-btn-hover: #274b3d;
+      --settings-btn-bg: #d7e2dc;
+      --settings-btn-border: #b8cbc1;
+      --settings-icon: #1e3a2f;
+      --welcome-bg: #e7ede9;
+      --welcome-border: #cddad3;
+      --welcome-kicker: #2d5a46;
+      --welcome-title: #1e3a2f;
+      --welcome-sub: #3b584b;
+      --back-btn-bg: #ffffff;
+      --back-btn-text: #1e3a2f;
+      --back-btn-border: #d1ddd6;
+      --section-label: #64748b;
+      --nav-bg: #1e3a2f;
+      --nav-border: #152b22;
+      --nav-text: #a7c4b5;
+      --nav-active-text: #ffffff;
+      --nav-active-bg: #274b3d;
+      --nav-active-bar: #6ee7b7;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --app-bg: #1e3a2f;
+        --app-text: #1c2822;
+        --header-bg: #1e3a2f;
+        --header-border: rgba(52, 211, 153, 0.2);
+        --header-title: #ffffff;
+        --header-sub: rgba(167, 243, 208, 0.85);
+        --header-icon: #a7f3d0;
+        --header-icon-hover: #ffffff;
+        --auth-btn-bg: #ffffff;
+        --auth-btn-text: #1e3a2f;
+        --auth-btn-hover: #ecfdf5;
+        --settings-btn-bg: rgba(6, 95, 70, 0.85);
+        --settings-btn-border: rgba(5, 150, 105, 0.55);
+        --settings-icon: #a7f3d0;
+        --welcome-bg: #1e3a2f;
+        --welcome-border: rgba(4, 120, 87, 0.65);
+        --welcome-kicker: #a7f3d0;
+        --welcome-title: #ffffff;
+        --welcome-sub: rgba(209, 250, 229, 0.9);
+        --back-btn-bg: #26473a;
+        --back-btn-text: #ecfdf5;
+        --back-btn-border: rgba(52, 211, 153, 0.3);
+        --section-label: #a7f3d0;
+        --nav-bg: #ffffff;
+        --nav-border: #e2e8f0;
+        --nav-text: #64748b;
+        --nav-active-text: #1e3a2f;
+        --nav-active-bg: #eaf0ec;
+        --nav-active-bar: #1e3a2f;
+      }
+    }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: #1e3a2f;
-      color: #1c2822;
+      background-color: var(--app-bg);
+      color: var(--app-text);
       padding-bottom: 88px;
+      transition: background-color 0.2s ease;
+    }
+
+    /* Adaptive Header, Welcome Banner & Bottom Nav */
+    .app-header {
+      background-color: var(--header-bg);
+      border-bottom: 1px solid var(--header-border);
+    }
+    .header-home-icon {
+      color: var(--header-icon);
+    }
+    .header-home-icon:hover {
+      color: var(--header-icon-hover);
+    }
+    .header-title-text {
+      color: var(--header-title);
+    }
+    .header-sub-text {
+      color: var(--header-sub);
+    }
+    .header-auth-btn {
+      background-color: var(--auth-btn-bg);
+      color: var(--auth-btn-text);
+    }
+    .header-auth-btn:hover {
+      background-color: var(--auth-btn-hover);
+    }
+    .header-settings-btn {
+      background-color: var(--settings-btn-bg);
+      border: 1px solid var(--settings-btn-border);
+    }
+    .header-settings-icon {
+      color: var(--settings-icon);
+    }
+
+    .welcome-banner {
+      background-color: var(--welcome-bg);
+      border: 1px solid var(--welcome-border);
+    }
+    .welcome-kicker { color: var(--welcome-kicker); }
+    .welcome-title { color: var(--welcome-title); }
+    .welcome-sub { color: var(--welcome-sub); }
+
+    .subtab-back-btn {
+      background-color: var(--back-btn-bg);
+      color: var(--back-btn-text);
+      border: 1px solid var(--back-btn-border);
+    }
+    .subtab-section-label {
+      color: var(--section-label);
+    }
+
+    .app-bottom-nav {
+      background-color: var(--nav-bg);
+      border-top: 1px solid var(--nav-border);
+    }
+    .tab-btn {
+      color: var(--nav-text);
     }
     .tab-btn.active {
-      color: #1e3a2f;
-      border-top: 3px solid #1e3a2f;
-      background-color: #eaf0ec;
+      color: var(--nav-active-text);
+      border-top: 3px solid var(--nav-active-bar);
+      background-color: var(--nav-active-bg);
     }
+
     .landing-card {
       transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
@@ -41,40 +168,31 @@
 <body>
 
   <!-- ==================== TOP HEADER ==================== -->
-  <header class="bg-[#1e3a2f] text-white px-4 py-3 sticky top-0 z-30 shadow-md flex items-center justify-between gap-2 relative overflow-hidden">
-    <!-- Centered Outline Feather Watermark -->
-    <div class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-15" aria-hidden="true">
-      <svg class="w-11 h-11 text-emerald-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z" />
-        <line x1="16" y1="8" x2="2" y2="22" stroke-linecap="round" />
-        <line x1="17.5" y1="15" x2="9" y2="15" stroke-linecap="round" />
-      </svg>
-    </div>
-
-    <div class="flex items-center gap-3 min-w-0 relative z-10">
-      <button type="button" onclick="switchTab('home')" title="Return to Home Screen" class="shrink-0 text-emerald-200 hover:text-white transition focus:outline-none">
+  <header class="app-header px-4 py-3 sticky top-0 z-30 shadow-md flex items-center justify-between gap-2">
+    <div class="flex items-center gap-3 min-w-0">
+      <button type="button" onclick="switchTab('home')" title="Return to Home Screen" class="header-home-icon shrink-0 transition focus:outline-none">
         <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
         </svg>
       </button>
       <div class="min-w-0">
-        <h1 class="text-base sm:text-lg font-bold tracking-tight truncate leading-tight">
+        <h1 class="header-title-text text-base sm:text-lg font-bold tracking-tight truncate leading-tight">
           Wingspan Companion
         </h1>
-        <p class="text-[11px] text-emerald-200/80 truncate leading-tight mt-0.5" id="storageStatusBadge">Local Device Mode</p>
+        <p class="header-sub-text text-[11px] truncate leading-tight mt-0.5" id="storageStatusBadge">Local Device Mode</p>
       </div>
     </div>
 
-    <div class="flex items-center gap-2 shrink-0 relative z-10">
+    <div class="flex items-center gap-2 shrink-0">
       <!-- Auth Button -->
-      <button id="authActionBtn" onclick="handleAuthClick()" class="h-8 bg-white text-[#1e3a2f] hover:bg-emerald-50 text-xs font-bold px-3 rounded-lg shadow-sm transition flex items-center justify-center gap-1.5">
+      <button id="authActionBtn" onclick="handleAuthClick()" class="header-auth-btn h-8 text-xs font-bold px-3 rounded-lg shadow-sm transition flex items-center justify-center gap-1.5">
         <span>☁️</span>
         <span id="authBtnLabel">Sign In to Sync</span>
       </button>
 
       <!-- Settings Button -->
-      <button onclick="openSettingsModal()" title="Settings" class="h-8 flex items-center justify-center gap-1 bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-600/50 text-xs font-semibold px-2.5 rounded-lg transition relative">
-        <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+      <button onclick="openSettingsModal()" title="Settings" class="header-settings-btn h-8 flex items-center justify-center gap-1 text-xs font-semibold px-2.5 rounded-lg transition relative">
+        <svg class="header-settings-icon w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
         <span id="apiKeyDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
       </button>
     </div>
@@ -85,11 +203,11 @@
     <!-- ==================== LANDING PAGE (2x2 HOME GRID) ==================== -->
     <section id="tab-home" class="space-y-5">
       <!-- Welcome Banner -->
-      <div class="bg-[#1e3a2f] border border-emerald-700/60 text-white rounded-2xl p-5 flex items-center justify-between gap-4">
+      <div class="welcome-banner rounded-2xl p-5 flex items-center justify-between gap-4">
         <div>
-          <span class="text-[11px] uppercase tracking-widest text-emerald-200 font-bold">Tabletop & Digital Toolkit</span>
-          <h2 class="text-xl sm:text-2xl font-extrabold mt-0.5 tracking-tight">Welcome to Wingspan Companion</h2>
-          <p class="text-xs sm:text-sm text-emerald-100/90 mt-1">Track bird-block time across timezones, pace multiplayer turns, and archive your scores.</p>
+          <span class="welcome-kicker text-[11px] uppercase tracking-widest font-bold">Tabletop & Digital Toolkit</span>
+          <h2 class="welcome-title text-xl sm:text-2xl font-extrabold mt-0.5 tracking-tight">Welcome to Wingspan Companion</h2>
+          <p class="welcome-sub text-xs sm:text-sm mt-1">Track bird-block time across timezones, pace multiplayer turns, and archive your scores.</p>
         </div>
         <span class="text-4xl sm:text-5xl shrink-0">🦉</span>
       </div>
@@ -154,13 +272,13 @@
     <!-- ==================== TAB 1: WINGSPAN TIME ==================== -->
     <section id="tab-time" class="hidden space-y-4">
       <div class="flex items-center justify-between">
-        <button type="button" onclick="switchTab('home')" class="text-xs font-bold text-[#1e3a2f] bg-white border border-slate-200 px-3 py-1.5 rounded-lg shadow-sm hover:bg-slate-50">
+        <button type="button" onclick="switchTab('home')" class="subtab-back-btn text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm hover:opacity-90">
           ← Home
         </button>
-        <span class="text-xs font-semibold text-slate-400">Wingspan 24-Hour Clock (UTC-Synced)</span>
+        <span class="subtab-section-label text-xs font-semibold">Wingspan 24-Hour Clock (UTC-Synced)</span>
       </div>
 
-      <div class="bg-gradient-to-br from-[#1e3a2f] to-[#2c5343] text-white rounded-2xl p-5 shadow-lg">
+      <div class="bg-gradient-to-br from-[#1e3a2f] to-[#2c5343] text-white rounded-2xl p-5 shadow-lg border border-emerald-700/40">
         <div class="flex justify-between items-start">
           <div>
             <span class="text-xs uppercase tracking-wider text-emerald-200 font-semibold">Current Wingspan Time</span>
@@ -238,10 +356,10 @@
     <!-- ==================== TAB 2: TURN TIMER ==================== -->
     <section id="tab-timer" class="hidden space-y-4">
       <div class="flex items-center justify-between">
-        <button type="button" onclick="switchTab('home')" class="text-xs font-bold text-[#1e3a2f] bg-white border border-slate-200 px-3 py-1.5 rounded-lg shadow-sm hover:bg-slate-50">
+        <button type="button" onclick="switchTab('home')" class="subtab-back-btn text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm hover:opacity-90">
           ← Home
         </button>
-        <span class="text-xs font-semibold text-slate-400">Turn Timer</span>
+        <span class="subtab-section-label text-xs font-semibold">Turn Timer</span>
       </div>
 
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
@@ -306,13 +424,13 @@
     <!-- ==================== TAB 3: MATCHES & SCREENSHOT REPOSITORY ==================== -->
     <section id="tab-matches" class="hidden space-y-4">
       <div class="flex items-center justify-between">
-        <button type="button" onclick="switchTab('home')" class="text-xs font-bold text-[#1e3a2f] bg-white border border-slate-200 px-3 py-1.5 rounded-lg shadow-sm hover:bg-slate-50">
+        <button type="button" onclick="switchTab('home')" class="subtab-back-btn text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm hover:opacity-90">
           ← Home
         </button>
-        <span class="text-xs font-semibold text-slate-400">Match Repository</span>
+        <span class="subtab-section-label text-xs font-semibold">Match Repository</span>
       </div>
 
-      <div class="flex justify-between items-center">
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex justify-between items-center">
         <div>
           <h2 class="font-bold text-slate-800 text-lg">Match Repository</h2>
           <p class="text-xs text-slate-500" id="repoSubtitle">Sign in to sync across devices</p>
@@ -328,10 +446,10 @@
     <!-- ==================== TAB 4: ANALYTICS & EXPORT ==================== -->
     <section id="tab-analytics" class="hidden space-y-4">
       <div class="flex items-center justify-between">
-        <button type="button" onclick="switchTab('home')" class="text-xs font-bold text-[#1e3a2f] bg-white border border-slate-200 px-3 py-1.5 rounded-lg shadow-sm hover:bg-slate-50">
+        <button type="button" onclick="switchTab('home')" class="subtab-back-btn text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm hover:opacity-90">
           ← Home
         </button>
-        <span class="text-xs font-semibold text-slate-400">Stats & Export</span>
+        <span class="subtab-section-label text-xs font-semibold">Stats & Export</span>
       </div>
 
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
@@ -383,21 +501,21 @@
   </main>
 
   <!-- ==================== BOTTOM NAVIGATION ==================== -->
-  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-lg z-30">
+  <nav class="app-bottom-nav fixed bottom-0 inset-x-0 shadow-lg z-30">
     <div class="max-w-2xl mx-auto grid grid-cols-4 h-16">
-      <button onclick="switchTab('time')" id="nav-time" class="tab-btn flex flex-col items-center justify-center text-xs font-semibold text-slate-500 px-1">
+      <button onclick="switchTab('time')" id="nav-time" class="tab-btn flex flex-col items-center justify-center text-xs font-semibold px-1">
         <span class="text-lg" id="navTimeIcon">🕒</span>
         <span id="navWsTimeLabel" class="truncate max-w-full">Time</span>
       </button>
-      <button onclick="switchTab('timer')" id="nav-timer" class="tab-btn flex flex-col items-center justify-center text-xs font-semibold text-slate-500">
+      <button onclick="switchTab('timer')" id="nav-timer" class="tab-btn flex flex-col items-center justify-center text-xs font-semibold">
         <span class="text-lg">⏱️</span>
         <span>Turn Timer</span>
       </button>
-      <button onclick="switchTab('matches')" id="nav-matches" class="tab-btn flex flex-col items-center justify-center text-xs font-semibold text-slate-500">
+      <button onclick="switchTab('matches')" id="nav-matches" class="tab-btn flex flex-col items-center justify-center text-xs font-semibold">
         <span class="text-lg">📸</span>
         <span>Matches</span>
       </button>
-      <button onclick="switchTab('analytics')" id="nav-analytics" class="tab-btn flex flex-col items-center justify-center text-xs font-semibold text-slate-500">
+      <button onclick="switchTab('analytics')" id="nav-analytics" class="tab-btn flex flex-col items-center justify-center text-xs font-semibold">
         <span class="text-lg">📈</span>
         <span>Analytics</span>
       </button>
@@ -2136,7 +2254,6 @@ function updateApiKeyBadge() {
 }
 
 window.switchTab = function(tabName) {
-  document.body.style.backgroundColor = (tabName === "home") ? "#1e3a2f" : "#f4f6f3";
   ["home", "time", "timer", "matches", "analytics"].forEach(t => {
     const sec = document.getElementById(`tab-${t}`);
     if (sec) sec.classList.toggle("hidden", t !== tabName);
@@ -2148,6 +2265,12 @@ window.switchTab = function(tabName) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
 
+function syncBrowserThemeColor() {
+  const isDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const meta = document.getElementById("themeColorMeta");
+  if (meta) meta.setAttribute("content", isDark ? "#1e3a2f" : "#e7ede9");
+}
+
 window.openLightbox = function(src) {
   document.getElementById("lightboxImg").src = src;
   document.getElementById("lightboxModal").classList.remove("hidden");
@@ -2155,7 +2278,10 @@ window.openLightbox = function(src) {
 
 // ==================== INIT ====================
 (async function initApp() {
-  document.body.style.backgroundColor = "#1e3a2f";
+  syncBrowserThemeColor();
+  if (window.matchMedia) {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncBrowserThemeColor);
+  }
   renderTimetable();
   updateLiveClock();
   setInterval(updateLiveClock, 1000);
