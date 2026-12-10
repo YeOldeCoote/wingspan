@@ -9,82 +9,108 @@
   <link rel="manifest" href="./manifest.json" />
   <title>Wingspan Companion</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+            serif: ['"Fraunces"', 'Georgia', 'serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
   <style>
     * { -webkit-tap-highlight-color: transparent; }
 
-    /* Adaptive Theme Tokens: Light Mode Default vs Device Dark Mode */
+    /* Coolors Palette: #3b5769 Blue Slate, #f2f3d9 Beige, #f39a9d Cotton Candy, #81523f Coffee Bean, #79a9d1 Sky Reflection */
     :root {
-      --app-bg: #f4f6f3;
-      --app-text: #1c2822;
-      --header-bg: #e7ede9;
-      --header-border: #d1ddd6;
-      --header-title: #1e3a2f;
-      --header-sub: #476859;
-      --header-icon: #1e3a2f;
-      --header-icon-hover: #0f241c;
-      --auth-btn-bg: #1e3a2f;
-      --auth-btn-text: #ffffff;
-      --auth-btn-hover: #274b3d;
-      --settings-btn-bg: #d7e2dc;
-      --settings-btn-border: #b8cbc1;
-      --settings-icon: #1e3a2f;
-      --welcome-bg: #e7ede9;
-      --welcome-border: #cddad3;
-      --welcome-kicker: #2d5a46;
-      --welcome-title: #1e3a2f;
-      --welcome-sub: #3b584b;
-      --back-btn-bg: #ffffff;
-      --back-btn-text: #1e3a2f;
-      --back-btn-border: #d1ddd6;
-      --section-label: #64748b;
-      --nav-bg: #1e3a2f;
-      --nav-border: #152b22;
-      --nav-text: #a7c4b5;
-      --nav-active-text: #ffffff;
-      --nav-active-bg: #274b3d;
-      --nav-active-bar: #6ee7b7;
+      --app-bg: #f2f3d9;
+      --app-text: #3b5769;
+      --header-bg: #3b5769;
+      --header-border: #2c4352;
+      --header-title: #f2f3d9;
+      --header-sub: #79a9d1;
+      --header-icon: #f2f3d9;
+      --header-icon-hover: #f39a9d;
+      --auth-btn-bg: #f2f3d9;
+      --auth-btn-text: #3b5769;
+      --auth-btn-hover: #e5e6c5;
+      --settings-btn-bg: #4b6c82;
+      --settings-btn-border: #79a9d1;
+      --settings-icon: #f2f3d9;
+      --welcome-bg: #3b5769;
+      --welcome-border: #2c4352;
+      --welcome-kicker: #f39a9d;
+      --welcome-title: #f2f3d9;
+      --welcome-sub: #e6e8c8;
+      --back-btn-bg: #3b5769;
+      --back-btn-text: #f2f3d9;
+      --back-btn-border: #2c4352;
+      --section-label: #81523f;
+      --nav-bg: #3b5769;
+      --nav-border: #2c4352;
+      --nav-text: #79a9d1;
+      --nav-active-text: #f2f3d9;
+      --nav-active-bg: #4b6c82;
+      --nav-active-bar: #f39a9d;
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
-        --app-bg: #1e3a2f;
-        --app-text: #1c2822;
-        --header-bg: #1e3a2f;
-        --header-border: rgba(52, 211, 153, 0.2);
-        --header-title: #ffffff;
-        --header-sub: rgba(167, 243, 208, 0.85);
-        --header-icon: #a7f3d0;
-        --header-icon-hover: #ffffff;
-        --auth-btn-bg: #ffffff;
-        --auth-btn-text: #1e3a2f;
-        --auth-btn-hover: #ecfdf5;
-        --settings-btn-bg: rgba(6, 95, 70, 0.85);
-        --settings-btn-border: rgba(5, 150, 105, 0.55);
-        --settings-icon: #a7f3d0;
-        --welcome-bg: #1e3a2f;
-        --welcome-border: rgba(4, 120, 87, 0.65);
-        --welcome-kicker: #a7f3d0;
-        --welcome-title: #ffffff;
-        --welcome-sub: rgba(209, 250, 229, 0.9);
-        --back-btn-bg: #26473a;
-        --back-btn-text: #ecfdf5;
-        --back-btn-border: rgba(52, 211, 153, 0.3);
-        --section-label: #a7f3d0;
-        --nav-bg: #ffffff;
-        --nav-border: #e2e8f0;
-        --nav-text: #64748b;
-        --nav-active-text: #1e3a2f;
-        --nav-active-bg: #eaf0ec;
-        --nav-active-bar: #1e3a2f;
+        --app-bg: #273b47;
+        --app-text: #3b5769;
+        --header-bg: #3b5769;
+        --header-border: rgba(121, 169, 209, 0.28);
+        --header-title: #f2f3d9;
+        --header-sub: #79a9d1;
+        --header-icon: #f2f3d9;
+        --header-icon-hover: #f39a9d;
+        --auth-btn-bg: #f2f3d9;
+        --auth-btn-text: #3b5769;
+        --auth-btn-hover: #e5e6c5;
+        --settings-btn-bg: #4b6c82;
+        --settings-btn-border: rgba(121, 169, 209, 0.5);
+        --settings-icon: #f2f3d9;
+        --welcome-bg: #3b5769;
+        --welcome-border: rgba(121, 169, 209, 0.35);
+        --welcome-kicker: #f39a9d;
+        --welcome-title: #f2f3d9;
+        --welcome-sub: #e6e8c8;
+        --back-btn-bg: #3b5769;
+        --back-btn-text: #f2f3d9;
+        --back-btn-border: rgba(121, 169, 209, 0.35);
+        --section-label: #f39a9d;
+        --nav-bg: #f2f3d9;
+        --nav-border: #d9dbb8;
+        --nav-text: #3b5769;
+        --nav-active-text: #81523f;
+        --nav-active-bg: #e5e6c5;
+        --nav-active-bar: #81523f;
       }
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: var(--app-bg);
       color: var(--app-text);
-      padding-bottom: 88px;
+      padding-bottom: 80px;
       transition: background-color 0.2s ease;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fraunces', Georgia, serif;
+      letter-spacing: -0.01em;
+    }
+
+    .font-mono, .tabular-nums {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
     }
 
     /* Adaptive Header, Welcome Banner & Bottom Nav */
@@ -168,8 +194,8 @@
 <body>
 
   <!-- ==================== TOP HEADER ==================== -->
-  <header class="app-header px-4 py-3 sticky top-0 z-30 shadow-md flex items-center justify-between gap-2">
-    <div class="flex items-center gap-3 min-w-0">
+  <header class="app-header px-4 py-2.5 sticky top-0 z-30 shadow-md flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
       <button type="button" onclick="switchTab('home')" title="Return to Home Screen" class="header-home-icon shrink-0 transition focus:outline-none">
         <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
@@ -186,7 +212,9 @@
     <div class="flex items-center gap-2 shrink-0">
       <!-- Auth Button -->
       <button id="authActionBtn" onclick="handleAuthClick()" class="header-auth-btn h-8 text-xs font-bold px-3 rounded-lg shadow-sm transition flex items-center justify-center gap-1.5">
-        <span>☁️</span>
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17.5 19H7a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18.1 8.5 4 4 0 0 1 17.5 19z" />
+        </svg>
         <span id="authBtnLabel">Sign In to Sync</span>
       </button>
 
@@ -198,10 +226,10 @@
     </div>
   </header>
 
-  <main class="max-w-2xl mx-auto p-4 space-y-5">
+  <main id="appMainContainer" class="max-w-2xl lg:max-w-6xl mx-auto px-4 py-4 space-y-4 transition-[max-width] duration-150">
 
     <!-- ==================== LANDING PAGE (2x2 HOME GRID) ==================== -->
-    <section id="tab-home" class="space-y-5">
+    <section id="tab-home" class="space-y-4">
       <!-- Welcome Banner -->
       <div class="welcome-banner rounded-2xl p-5 flex items-center justify-between gap-4">
         <div>
@@ -212,58 +240,76 @@
         <span class="text-4xl sm:text-5xl shrink-0">🦉</span>
       </div>
 
-      <!-- 2x2 Grid of Large Tactile Navigation Cards -->
-      <div class="grid grid-cols-2 gap-3.5 sm:gap-4">
+      <!-- 2x2 Grid -->
+      <div class="grid grid-cols-2 gap-3.5">
         <!-- Card 1: Time (Live Current WS Time) -->
         <button type="button" onclick="switchTab('time')"
-          class="landing-card bg-white hover:bg-emerald-50/40 border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm hover:shadow-md text-left flex flex-col justify-between min-h-[168px] sm:min-h-[188px]">
+          class="landing-card bg-white hover:bg-emerald-50/40 border border-slate-200/90 rounded-2xl p-4 shadow-sm hover:shadow-md text-left flex flex-col justify-between min-h-[156px]">
           <div class="flex items-start justify-between w-full">
             <span id="homeCardBirdIcon" class="text-3xl sm:text-4xl">🦩</span>
-            <span class="text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Live WS</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-[#79a9d1]/25 text-[#3b5769] px-2 py-0.5 rounded-full">Live WS</span>
           </div>
           <div class="mt-3">
-            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Time</div>
-            <div id="homeCardWsTime" class="text-lg sm:text-xl font-extrabold text-[#1e3a2f] leading-tight mt-0.5">--</div>
-            <p class="text-[11px] sm:text-xs text-slate-500 mt-1 leading-snug">Timezone-synced bird clock & converter</p>
+            <div class="text-xs font-bold uppercase tracking-wider text-[#81523f]">Time</div>
+            <div id="homeCardWsTime" class="text-base sm:text-lg font-extrabold text-[#3b5769] leading-tight mt-0.5">--</div>
+            <p class="text-[11px] text-slate-500 mt-1 leading-snug">Timezone-synced bird clock & converter</p>
           </div>
         </button>
 
         <!-- Card 2: Turn Timer -->
         <button type="button" onclick="switchTab('timer')"
-          class="landing-card bg-white hover:bg-emerald-50/40 border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm hover:shadow-md text-left flex flex-col justify-between min-h-[168px] sm:min-h-[188px]">
+          class="landing-card bg-white hover:bg-[#f2f3d9]/50 border border-slate-200/90 rounded-2xl p-4 shadow-sm hover:shadow-md text-left flex flex-col justify-between min-h-[156px]">
           <div class="flex items-start justify-between w-full">
-            <span class="text-3xl sm:text-4xl">⏱️</span>
-            <span class="text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">Clock</span>
+            <span class="text-[#3b5769] inline-flex items-center justify-center">
+              <svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="13" r="8" />
+                <path d="M12 9v4l2.5 2.5" />
+                <path d="M9.5 2h5M12 2v3" />
+              </svg>
+            </span>
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-[#79a9d1]/20 text-[#3b5769] px-2 py-0.5 rounded-full">Clock</span>
           </div>
           <div class="mt-3">
-            <div class="text-lg sm:text-xl font-extrabold text-[#1e3a2f] leading-tight">Turn Timer</div>
-            <p class="text-[11px] sm:text-xs text-slate-500 mt-1 leading-snug">Multi-player chess clock & pace tracker</p>
+            <div class="text-base sm:text-lg font-extrabold text-[#3b5769] leading-tight">Turn Timer</div>
+            <p class="text-[11px] text-slate-500 mt-1 leading-snug">Multi-player chess clock & pace tracker</p>
           </div>
         </button>
 
         <!-- Card 3: Matches -->
         <button type="button" onclick="switchTab('matches')"
-          class="landing-card bg-white hover:bg-emerald-50/40 border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm hover:shadow-md text-left flex flex-col justify-between min-h-[168px] sm:min-h-[188px]">
+          class="landing-card bg-white hover:bg-[#f2f3d9]/50 border border-slate-200/90 rounded-2xl p-4 shadow-sm hover:shadow-md text-left flex flex-col justify-between min-h-[156px]">
           <div class="flex items-start justify-between w-full">
-            <span class="text-3xl sm:text-4xl">📸</span>
-            <span id="homeMatchCountBadge" class="text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">0 Logged</span>
+            <span class="text-[#3b5769] inline-flex items-center justify-center">
+              <svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="3" width="16" height="18" rx="2.5" />
+                <path d="M4 8.5h16" />
+                <path d="M8 12.5h5M8 16.5h8" />
+                <circle cx="16.5" cy="12.5" r="1" fill="currentColor" />
+              </svg>
+            </span>
+            <span id="homeMatchCountBadge" class="text-[10px] font-bold uppercase tracking-wider bg-[#f39a9d]/25 text-[#81523f] px-2 py-0.5 rounded-full">0 Logged</span>
           </div>
           <div class="mt-3">
-            <div class="text-lg sm:text-xl font-extrabold text-[#1e3a2f] leading-tight">Matches</div>
-            <p class="text-[11px] sm:text-xs text-slate-500 mt-1 leading-snug">All-player scorecards, boards & AI screenshot reader</p>
+            <div class="text-base sm:text-lg font-extrabold text-[#3b5769] leading-tight">Matches</div>
+            <p class="text-[11px] text-slate-500 mt-1 leading-snug">All-player scorecards, boards & AI screenshot reader</p>
           </div>
         </button>
 
         <!-- Card 4: Analytics -->
         <button type="button" onclick="switchTab('analytics')"
-          class="landing-card bg-white hover:bg-emerald-50/40 border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm hover:shadow-md text-left flex flex-col justify-between min-h-[168px] sm:min-h-[188px]">
+          class="landing-card bg-white hover:bg-[#f2f3d9]/50 border border-slate-200/90 rounded-2xl p-4 shadow-sm hover:shadow-md text-left flex flex-col justify-between min-h-[156px]">
           <div class="flex items-start justify-between w-full">
-            <span class="text-3xl sm:text-4xl">📈</span>
-            <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-800 px-2 py-0.5 rounded-full">Stats</span>
+            <span class="text-[#3b5769] inline-flex items-center justify-center">
+              <svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 19V5M4 19h16" />
+                <path d="M8 15l3.5-4 2.5 2.5L19 8" />
+              </svg>
+            </span>
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-[#81523f]/15 text-[#81523f] px-2 py-0.5 rounded-full">Stats</span>
           </div>
           <div class="mt-3">
-            <div class="text-lg sm:text-xl font-extrabold text-[#1e3a2f] leading-tight">Analytics</div>
-            <p class="text-[11px] sm:text-xs text-slate-500 mt-1 leading-snug">Win rates, category averages & CSV export</p>
+            <div class="text-base sm:text-lg font-extrabold text-[#3b5769] leading-tight">Analytics</div>
+            <p class="text-[11px] text-slate-500 mt-1 leading-snug">Win rates, category averages & CSV export</p>
           </div>
         </button>
       </div>
@@ -271,229 +317,258 @@
 
     <!-- ==================== TAB 1: WINGSPAN TIME ==================== -->
     <section id="tab-time" class="hidden space-y-4">
-      <div class="flex items-center justify-between">
-        <button type="button" onclick="switchTab('home')" class="subtab-back-btn text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm hover:opacity-90">
-          ← Home
-        </button>
+      <div class="flex items-center justify-end">
         <span class="subtab-section-label text-xs font-semibold">Wingspan 24-Hour Clock (UTC-Synced)</span>
       </div>
 
-      <div class="bg-gradient-to-br from-[#1e3a2f] to-[#2c5343] text-white rounded-2xl p-5 shadow-lg border border-emerald-700/40">
-        <div class="flex justify-between items-start">
-          <div>
-            <span class="text-xs uppercase tracking-wider text-emerald-200 font-semibold">Current Wingspan Time</span>
-            <div id="liveWingspanTime" class="text-3xl sm:text-4xl font-extrabold mt-1 tracking-tight">--</div>
-          </div>
-          <span id="liveBirdIcon" class="text-4xl">🦅</span>
-        </div>
-        <div class="mt-4 pt-3 border-t border-white/15 flex justify-between items-center text-sm text-emerald-100">
-          <span>Local Time: <strong id="liveLocalTime" class="text-white">--:--:--</strong></span>
-          <span id="liveBlockRange" class="text-xs bg-white/10 px-2.5 py-1 rounded-full">--</span>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-4">
-        <h2 class="font-bold text-slate-800 text-base">Two-Way Time Converter</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
-            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Local Time → Wingspan</label>
-            <input type="time" id="convLocalInput" value="18:30" oninput="convertLocalToWingspan()"
-              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium bg-white focus:outline-none focus:border-emerald-700" />
-            <div class="mt-2 text-sm">
-              Result: <span id="convLocalResult" class="font-bold text-emerald-800">--</span>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div class="lg:col-span-5 flex flex-col justify-between gap-4">
+          <div class="rounded-2xl p-5 bg-[#81523f] text-[#f2f3d9] shadow-none flex-1 flex flex-col justify-between">
+            <div class="flex justify-between items-start gap-3">
+              <div class="min-w-0">
+                <span class="inline-block text-[10px] uppercase tracking-[0.18em] text-[#f39a9d] font-bold">
+                  Current Wingspan Time
+                </span>
+                <div id="liveWingspanTime" class="text-3xl sm:text-4xl font-extrabold mt-1.5 tracking-tight text-[#f2f3d9] lg:whitespace-nowrap">--</div>
+              </div>
+              <span id="liveBirdIcon" class="inline-flex items-center justify-center text-[#f2f3d9] bg-[#694131] rounded-xl p-2.5 shrink-0"></span>
+            </div>
+            <div class="mt-4 pt-3 border-t border-[#9a6550] flex flex-wrap justify-between items-center gap-2 text-xs text-[#f2f3d9]/90">
+              <span>Local Time: <strong id="liveLocalTime" class="text-white font-mono tabular-nums">--:--:--</strong></span>
+              <span id="liveBlockRange" class="text-xs font-semibold text-[#f2f3d9] bg-[#694131] px-2.5 py-1 rounded-lg">--</span>
             </div>
           </div>
 
-          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
-            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Wingspan → Local Time</label>
-            <div class="flex gap-2">
-              <select id="convBirdSelect" onchange="convertWingspanToLocal()"
-                class="flex-1 border border-slate-300 rounded-lg px-2 py-2 text-sm font-medium bg-white focus:outline-none focus:border-emerald-700">
-                <option value="Albatross">Albatross</option>
-                <option value="Buzzard">Buzzard</option>
-                <option value="Crow">Crow</option>
-                <option value="Duck">Duck</option>
-                <option value="Eagle">Eagle</option>
-                <option value="Finch">Finch</option>
-                <option value="Goose">Goose</option>
-                <option value="Heron">Heron</option>
-              </select>
-              <select id="convSlotSelect" onchange="convertWingspanToLocal()"
-                class="w-16 border border-slate-300 rounded-lg px-2 py-2 text-sm font-medium bg-white focus:outline-none focus:border-emerald-700">
-                <option value="0">1</option>
-                <option value="1">2</option>
-                <option value="2">3</option>
-              </select>
-            </div>
-            <div class="mt-2 text-sm">
-              Hour: <span id="convWingspanResult" class="font-bold text-emerald-800">--</span>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3 min-w-0">
+            <h2 class="font-bold text-[#3b5769] text-base">Two-Way Time Converter</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3 min-w-0">
+              <div class="bg-[#f2f3d9]/55 p-3.5 rounded-xl border border-[#79a9d1]/45 min-w-0">
+                <label class="block text-xs font-semibold text-[#3b5769] uppercase mb-1">Local Time → Wingspan</label>
+                <input type="time" id="convLocalInput" value="18:30" oninput="convertLocalToWingspan()"
+                  class="w-full min-w-0 border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-medium bg-white focus:outline-none focus:border-[#3b5769]" />
+                <div class="mt-2 text-sm">
+                  Result: <span id="convLocalResult" class="font-bold text-[#81523f] lg:whitespace-nowrap">--</span>
+                </div>
+              </div>
+
+              <div class="bg-[#f2f3d9]/55 p-3.5 rounded-xl border border-[#79a9d1]/45 min-w-0">
+                <label class="block text-xs font-semibold text-[#3b5769] uppercase mb-1">Wingspan → Local Time</label>
+                <div class="flex gap-2 min-w-0">
+                  <select id="convBirdSelect" onchange="convertWingspanToLocal()"
+                    class="flex-1 min-w-0 border border-slate-300 rounded-lg px-2 py-1.5 text-sm font-medium bg-white focus:outline-none focus:border-[#3b5769]">
+                    <option value="Albatross">Albatross</option>
+                    <option value="Buzzard">Buzzard</option>
+                    <option value="Crow">Crow</option>
+                    <option value="Duck">Duck</option>
+                    <option value="Eagle">Eagle</option>
+                    <option value="Finch">Finch</option>
+                    <option value="Goose">Goose</option>
+                    <option value="Heron">Heron</option>
+                  </select>
+                  <select id="convSlotSelect" onchange="convertWingspanToLocal()"
+                    class="w-16 shrink-0 border border-slate-300 rounded-lg px-2 py-1.5 text-sm font-medium bg-white focus:outline-none focus:border-[#3b5769]">
+                    <option value="0">1</option>
+                    <option value="1">2</option>
+                    <option value="2">3</option>
+                  </select>
+                </div>
+                <div class="mt-2 text-sm">
+                  Hour: <span id="convWingspanResult" class="font-bold text-[#81523f]">--</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
-        <div class="flex items-center justify-between gap-2 mb-3">
-          <h2 class="font-bold text-slate-800 text-base">24-Hour Wingspan Timetable</h2>
-          <span id="timetableTzBadge" class="text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full">Local Time</span>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="border-b border-slate-200 text-xs uppercase text-slate-500">
-                <th class="py-2 pr-2">Bird</th>
-                <th class="py-2 px-2">1</th>
-                <th class="py-2 px-2">2</th>
-                <th class="py-2 pl-2">3</th>
-              </tr>
-            </thead>
-            <tbody id="timetableBody" class="divide-y divide-slate-100"></tbody>
-          </table>
+        <div class="lg:col-span-7 bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 min-w-0 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <h2 class="font-bold text-[#3b5769] text-base">24-Hour Wingspan Timetable</h2>
+            <span id="timetableTzBadge" class="text-[11px] font-semibold bg-[#79a9d1]/20 text-[#3b5769] border border-[#79a9d1]/50 px-2.5 py-0.5 rounded-full">Local Time</span>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-200/80 flex-1">
+            <table class="w-full h-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-[#f2f3d9]/75 border-b-2 border-[#79a9d1]/40 text-[11px] font-extrabold uppercase tracking-wider text-[#3b5769]">
+                  <th class="py-2 pl-2.5 pr-1.5 text-left">Bird</th>
+                  <th class="py-2 px-1.5 text-right whitespace-nowrap"><span class="inline-block bg-white border border-slate-300/80 text-[#3b5769] px-1.5 py-0.5 rounded-md shadow-2xs">Hour 1</span></th>
+                  <th class="py-2 px-1.5 text-right whitespace-nowrap"><span class="inline-block bg-white border border-slate-300/80 text-[#3b5769] px-1.5 py-0.5 rounded-md shadow-2xs">Hour 2</span></th>
+                  <th class="py-2 pl-1.5 pr-2.5 text-right whitespace-nowrap"><span class="inline-block bg-white border border-slate-300/80 text-[#3b5769] px-1.5 py-0.5 rounded-md shadow-2xs">Hour 3</span></th>
+                </tr>
+              </thead>
+              <tbody id="timetableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- ==================== TAB 2: TURN TIMER ==================== -->
     <section id="tab-timer" class="hidden space-y-4">
-      <div class="flex items-center justify-between">
-        <button type="button" onclick="switchTab('home')" class="subtab-back-btn text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm hover:opacity-90">
-          ← Home
-        </button>
-        <span class="subtab-section-label text-xs font-semibold">Turn Timer</span>
+      <div class="flex items-center justify-end">
+        <span class="subtab-section-label text-xs font-semibold">Multiplayer Turn Clock</span>
       </div>
 
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="font-bold text-slate-800 text-base">Turn Clock Setup</h2>
-          <div class="flex items-center gap-2 text-xs">
-            <select id="timerPlayerCount" onchange="setupPlayers()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold bg-slate-50">
-              <option value="2">2 Players</option>
-              <option value="3" selected>3 Players</option>
-              <option value="4">4 Players</option>
-              <option value="5">5 Players</option>
-            </select>
-            <select id="timerMode" onchange="resetTimer()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold bg-slate-50">
-              <option value="up">Count-Up (Stopwatch)</option>
-              <option value="down">Countdown Bank</option>
-            </select>
-            <input type="number" id="countdownMinutes" value="25" min="1" max="120" onchange="resetTimer()"
-              class="hidden w-16 border border-slate-300 rounded-lg px-2 py-1.5 text-center font-semibold bg-slate-50" title="Minutes per player" />
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-7 space-y-4 min-w-0">
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="font-bold text-slate-800 text-base">Turn Clock Setup</h2>
+              <div class="flex items-center gap-2 text-xs">
+                <select id="timerPlayerCount" onchange="setupPlayers()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold bg-slate-50">
+                  <option value="2">2 Players</option>
+                  <option value="3" selected>3 Players</option>
+                  <option value="4">4 Players</option>
+                  <option value="5">5 Players</option>
+                </select>
+                <select id="timerMode" onchange="resetTimer()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold bg-slate-50">
+                  <option value="up">Count-Up (Stopwatch)</option>
+                  <option value="down">Countdown Bank</option>
+                </select>
+                <input type="number" id="countdownMinutes" value="25" min="1" max="120" onchange="resetTimer()"
+                  class="hidden w-16 border border-slate-300 rounded-lg px-2 py-1.5 text-center font-semibold bg-slate-50" title="Minutes per player" />
+              </div>
+            </div>
+            <div id="playerNameInputs" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+          </div>
+
+          <button id="bigTapZone" onclick="endCurrentTurn()"
+            class="w-full rounded-2xl p-6 text-center shadow-lg transition active:scale-[0.99] bg-[#3b5769] text-[#f2f3d9] flex flex-col items-center justify-center min-h-[190px]">
+            <span id="timerStatusTag" class="text-xs uppercase tracking-widest bg-white/15 px-3 py-1 rounded-full mb-2 font-semibold">
+              Tap Anywhere Here to Start
+            </span>
+            <div id="activePlayerDisplay" class="text-2xl sm:text-3xl font-extrabold">Player 1</div>
+            <div id="activeClockDisplay" class="text-5xl sm:text-6xl font-mono font-bold my-2 tracking-tight">00:00</div>
+            <div id="currentMoveDuration" class="text-xs text-[#79a9d1]">Current turn: 0.0s • Tap anywhere here when turn ends</div>
+          </button>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button id="pauseBtn" onclick="togglePauseTimer()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 rounded-xl text-sm shadow-sm">
+              Pause
+            </button>
+            <button onclick="undoLastTurn()" class="bg-slate-600 hover:bg-slate-700 text-white font-bold py-2 rounded-xl text-sm shadow-sm">
+              Undo Turn
+            </button>
+            <button onclick="resetTimer()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 rounded-xl text-sm shadow-sm">
+              Reset
+            </button>
           </div>
         </div>
-        <div id="playerNameInputs" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
-      </div>
 
-      <button id="bigTapZone" onclick="endCurrentTurn()"
-        class="w-full rounded-2xl p-6 text-center shadow-lg transition active:scale-[0.99] bg-[#1e3a2f] text-white flex flex-col items-center justify-center min-h-[180px]">
-        <span id="timerStatusTag" class="text-xs uppercase tracking-widest bg-white/15 px-3 py-1 rounded-full mb-2 font-semibold">
-          Tap to Start Game
-        </span>
-        <div id="activePlayerDisplay" class="text-2xl sm:text-3xl font-extrabold">Player 1</div>
-        <div id="activeClockDisplay" class="text-5xl sm:text-6xl font-mono font-bold my-2 tracking-tight">00:00</div>
-        <div id="currentMoveDuration" class="text-xs text-emerald-200">Current turn: 0.0s • Tap anywhere here when turn ends</div>
-      </button>
+        <div class="lg:col-span-5 space-y-4 min-w-0">
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2">
+            <h3 class="font-bold text-slate-800 text-sm">Player Time & Average Pace</h3>
+            <div id="playerStatsList" class="divide-y divide-slate-100"></div>
+          </div>
 
-      <div class="grid grid-cols-3 gap-2">
-        <button id="pauseBtn" onclick="togglePauseTimer()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm">
-          Pause
-        </button>
-        <button onclick="undoLastTurn()" class="bg-slate-600 hover:bg-slate-700 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm">
-          Undo Turn
-        </button>
-        <button onclick="resetTimer()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm">
-          Reset
-        </button>
-      </div>
-
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2">
-        <h3 class="font-bold text-slate-800 text-sm">Player Time & Average Pace</h3>
-        <div id="playerStatsList" class="divide-y divide-slate-100"></div>
-      </div>
-
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
-        <div class="flex justify-between items-center mb-2">
-          <h3 class="font-bold text-slate-800 text-sm">Turn-by-Turn History</h3>
-          <span id="totalMovesBadge" class="text-xs text-slate-500">0 moves</span>
-        </div>
-        <div id="moveHistoryLog" class="max-h-48 overflow-y-auto divide-y divide-slate-100 text-sm">
-          <p class="text-slate-400 text-xs py-3 text-center">No turns completed yet.</p>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2">
+            <div class="flex justify-between items-center">
+              <h3 class="font-bold text-slate-800 text-sm">Move Log</h3>
+              <span id="totalMovesBadge" class="text-xs text-slate-400">0 moves</span>
+            </div>
+            <div id="moveHistoryLog" class="max-h-64 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== TAB 3: MATCHES & SCREENSHOT REPOSITORY ==================== -->
+    <!-- ==================== TAB 3: MATCHES ==================== -->
     <section id="tab-matches" class="hidden space-y-4">
-      <div class="flex items-center justify-between">
-        <button type="button" onclick="switchTab('home')" class="subtab-back-btn text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm hover:opacity-90">
-          ← Home
-        </button>
-        <span class="subtab-section-label text-xs font-semibold">Match Repository</span>
+      <div class="flex items-center justify-end">
+        <span class="subtab-section-label text-xs font-semibold">Match Archive</span>
       </div>
 
-      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex justify-between items-center">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex justify-between items-center gap-2">
         <div>
           <h2 class="font-bold text-slate-800 text-lg">Match Repository</h2>
           <p class="text-xs text-slate-500" id="repoSubtitle">Sign in to sync across devices</p>
         </div>
-        <button onclick="openMatchModal()" class="bg-[#1e3a2f] hover:bg-[#274b3d] text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow-sm flex items-center gap-1.5">
+        <button onclick="openMatchModal()" class="bg-[#1e3a2f] hover:bg-[#274b3d] text-white font-bold px-4 py-2 rounded-xl text-sm shadow-sm flex items-center gap-1.5 shrink-0">
           <span>+</span> Log Match
         </button>
       </div>
 
-      <div id="matchesListContainer" class="space-y-4"></div>
+      <div id="matchesListContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start"></div>
     </section>
 
     <!-- ==================== TAB 4: ANALYTICS & EXPORT ==================== -->
     <section id="tab-analytics" class="hidden space-y-4">
-      <div class="flex items-center justify-between">
-        <button type="button" onclick="switchTab('home')" class="subtab-back-btn text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm hover:opacity-90">
-          ← Home
-        </button>
+      <div class="flex items-center justify-end">
         <span class="subtab-section-label text-xs font-semibold">Stats & Export</span>
       </div>
 
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-        <h2 class="font-bold text-slate-800 text-base">Spreadsheet Export & Backup</h2>
-        <p class="text-xs text-slate-500">Download clean CSV tables for Excel/Google Sheets, or save/restore a JSON backup file.</p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button onclick="exportMatchesCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm">
-            <span>📊</span> Export Matches CSV
-          </button>
-          <button onclick="exportBirdsCSV()" class="bg-teal-700 hover:bg-teal-800 text-white font-bold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm">
-            <span>🐦</span> Export Birds Detail CSV
-          </button>
-          <button onclick="exportFullJSON()" class="bg-slate-700 hover:bg-slate-800 text-white font-semibold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2">
-            <span>💾</span> Save Full Backup (.JSON)
-          </button>
-          <label class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer">
-            <span>📂</span> Import / Merge (.JSON)
-            <input type="file" accept=".json" onchange="importFullJSON(event)" class="hidden" />
-          </label>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-5 space-y-4 min-w-0">
+          <!-- Analytics Filter Controls -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="font-bold text-slate-800 text-base">Filter Analytics</h2>
+                <p class="text-[11px] text-slate-500">Combine multiple IGNs, filter by opponents, or isolate player counts.</p>
+              </div>
+              <button type="button" onclick="resetAnalyticsFilters()" class="text-xs font-bold text-[#81523f] hover:text-[#3b5769] bg-[#f2f3d9]/80 hover:bg-[#f2f3d9] border border-[#79a9d1]/40 px-2.5 py-1 rounded-lg transition shrink-0">
+                Reset
+              </button>
+            </div>
+
+            <!-- Player Count Filter (All, 2P, 3P, 4P, 5P) -->
+            <div class="space-y-1.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Player Count</label>
+              <div id="analyticsPlayerCountGroup" class="grid grid-cols-5 gap-1.5">
+                <button type="button" data-pcount="all" onclick="setAnalyticsPlayerCount('all')" class="af-pcount-btn py-1.5 rounded-lg text-xs font-bold border transition bg-[#3b5769] text-[#f2f3d9] border-[#3b5769]">All</button>
+                <button type="button" data-pcount="2" onclick="setAnalyticsPlayerCount(2)" class="af-pcount-btn py-1.5 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">2P</button>
+                <button type="button" data-pcount="3" onclick="setAnalyticsPlayerCount(3)" class="af-pcount-btn py-1.5 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">3P</button>
+                <button type="button" data-pcount="4" onclick="setAnalyticsPlayerCount(4)" class="af-pcount-btn py-1.5 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">4P</button>
+                <button type="button" data-pcount="5" onclick="setAnalyticsPlayerCount(5)" class="af-pcount-btn py-1.5 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">5P</button>
+              </div>
+            </div>
+
+            <!-- Player Names / Multiple IGNs Filter -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Player Name(s) / IGNs</label>
+                <span id="analyticsSelectedPlayersCount" class="text-[10px] font-semibold text-slate-400">All players</span>
+              </div>
+              <div id="analyticsPlayerChips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1"></div>
+              <p class="text-[10px] text-slate-400">Select one or more IGNs to combine trends across alt accounts.</p>
+            </div>
+
+            <!-- Opponents Filter -->
+            <div class="space-y-1.5 pt-1 border-t border-slate-100">
+              <div class="flex items-center justify-between">
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Opponent(s) in Match</label>
+                <span id="analyticsSelectedOpponentsCount" class="text-[10px] font-semibold text-slate-400">Any opponent</span>
+              </div>
+              <div id="analyticsOpponentChips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1"></div>
+              <p class="text-[10px] text-slate-400">Filter to matches that include any selected opponent.</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
+            <h3 class="font-bold text-slate-800 text-sm">Most Productive Birds Logged</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                    <th class="py-1.5">Bird</th>
+                    <th class="py-1.5 text-center">Played</th>
+                    <th class="py-1.5 text-center">Avg Cached</th>
+                    <th class="py-1.5 text-center">Avg Tucks</th>
+                    <th class="py-1.5 text-center">Avg Eggs</th>
+                  </tr>
+                </thead>
+                <tbody id="topBirdsTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
-      </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="analyticsKpiGrid"></div>
+        <div class="lg:col-span-7 space-y-4 min-w-0">
+          <div id="analyticsKpiGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
 
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-        <h3 class="font-bold text-slate-800 text-sm">Average Points by Scoring Category</h3>
-        <div id="categoryBarsContainer" class="space-y-2.5"></div>
-      </div>
-
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-        <h3 class="font-bold text-slate-800 text-sm">Most Productive Birds Logged</h3>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
-                <th class="py-2">Bird</th>
-                <th class="py-2 text-center">Played</th>
-                <th class="py-2 text-center">Avg Cached</th>
-                <th class="py-2 text-center">Avg Tucks</th>
-                <th class="py-2 text-center">Avg Eggs</th>
-              </tr>
-            </thead>
-            <tbody id="topBirdsTableBody" class="divide-y divide-slate-100"></tbody>
-          </table>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+            <h3 class="font-bold text-slate-800 text-sm">Average Score by Category</h3>
+            <div id="categoryBarsContainer" class="space-y-2.5"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -502,21 +577,44 @@
 
   <!-- ==================== BOTTOM NAVIGATION ==================== -->
   <nav class="app-bottom-nav fixed bottom-0 inset-x-0 shadow-lg z-30">
-    <div class="max-w-2xl mx-auto grid grid-cols-4 h-16">
-      <button onclick="switchTab('time')" id="nav-time" class="tab-btn flex flex-col items-center justify-center text-xs font-semibold px-1">
-        <span class="text-lg" id="navTimeIcon">🕒</span>
+    <div id="bottomNavInner" class="max-w-2xl lg:max-w-6xl mx-auto grid grid-cols-4 h-16 transition-[max-width] duration-150">
+      <button onclick="switchTab('time')" id="nav-time" class="tab-btn flex flex-col items-center justify-center gap-0.5 text-xs font-semibold px-1">
+        <span class="text-xl sm:text-2xl leading-none flex items-center justify-center [&>svg]:w-6 [&>svg]:h-6 sm:[&>svg]:w-7 sm:[&>svg]:h-7" id="navTimeIcon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+        </span>
         <span id="navWsTimeLabel" class="truncate max-w-full">Time</span>
       </button>
-      <button onclick="switchTab('timer')" id="nav-timer" class="tab-btn flex flex-col items-center justify-center text-xs font-semibold">
-        <span class="text-lg">⏱️</span>
+      <button onclick="switchTab('timer')" id="nav-timer" class="tab-btn flex flex-col items-center justify-center gap-0.5 text-xs font-semibold">
+        <span class="text-xl sm:text-2xl leading-none flex items-center justify-center [&>svg]:w-6 [&>svg]:h-6 sm:[&>svg]:w-7 sm:[&>svg]:h-7">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="13" r="8" />
+            <path d="M12 9v4l2.5 2.5" />
+            <path d="M9.5 2h5M12 2v3" />
+          </svg>
+        </span>
         <span>Turn Timer</span>
       </button>
-      <button onclick="switchTab('matches')" id="nav-matches" class="tab-btn flex flex-col items-center justify-center text-xs font-semibold">
-        <span class="text-lg">📸</span>
+      <button onclick="switchTab('matches')" id="nav-matches" class="tab-btn flex flex-col items-center justify-center gap-0.5 text-xs font-semibold">
+        <span class="text-xl sm:text-2xl leading-none flex items-center justify-center [&>svg]:w-6 [&>svg]:h-6 sm:[&>svg]:w-7 sm:[&>svg]:h-7">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="3" width="16" height="18" rx="2.5" />
+            <path d="M4 8.5h16" />
+            <path d="M8 12.5h5M8 16.5h8" />
+            <circle cx="16.5" cy="12.5" r="1" fill="currentColor" />
+          </svg>
+        </span>
         <span>Matches</span>
       </button>
-      <button onclick="switchTab('analytics')" id="nav-analytics" class="tab-btn flex flex-col items-center justify-center text-xs font-semibold">
-        <span class="text-lg">📈</span>
+      <button onclick="switchTab('analytics')" id="nav-analytics" class="tab-btn flex flex-col items-center justify-center gap-0.5 text-xs font-semibold">
+        <span class="text-xl sm:text-2xl leading-none flex items-center justify-center [&>svg]:w-6 [&>svg]:h-6 sm:[&>svg]:w-7 sm:[&>svg]:h-7">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19V5M4 19h16" />
+            <path d="M8 15l3.5-4 2.5 2.5L19 8" />
+          </svg>
+        </span>
         <span>Analytics</span>
       </button>
     </div>
@@ -607,7 +705,11 @@
         <!-- AI Auto-Fill Trigger -->
         <button type="button" id="aiParseBtn" onclick="autoFillFromScreenshots()"
           class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition">
-          <span>✨</span> Auto-Fill All Players & Boards (AI)
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z" />
+            <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />
+          </svg>
+          <span>Auto-Fill All Players & Boards (AI)</span>
         </button>
         <p id="aiParseStatus" class="hidden text-xs text-center font-medium text-indigo-800"></p>
       </div>
@@ -812,14 +914,14 @@ function renderExpansionBadgesInline(expansionIds = []) {
 
 // ==================== 1. WINGSPAN TIME ENGINE (UTC-ANCHORED) ====================
 const WINGSPAN_SCHEDULE = [
-  { bird: "Albatross", icon: "🕊️", utcHours: [0, 1, 2] },
-  { bird: "Buzzard",   icon: "🦅", utcHours: [3, 4, 5] },
-  { bird: "Crow",      icon: "🐦‍⬛", utcHours: [6, 7, 8] },
-  { bird: "Duck",      icon: "🦆", utcHours: [9, 10, 11] },
-  { bird: "Eagle",     icon: "🦅", utcHours: [12, 13, 14] },
-  { bird: "Finch",     icon: "🐤", utcHours: [15, 16, 17] },
-  { bird: "Goose",     icon: "🪿", utcHours: [18, 19, 20] },
-  { bird: "Heron",     icon: "🦩", utcHours: [21, 22, 23] }
+  { bird: "Albatross", icon: `<svg class="w-5 h-5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13c4-5 8-5 10-1 2-4 6-4 10 1"/><path d="M12 12v4l-1.5 1.5M12 16l1.5 1.5"/></svg>`, utcHours: [0, 1, 2] },
+  { bird: "Buzzard",   icon: `<svg class="w-5 h-5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10c3-3 6-3 9 0 3-3 6-3 9 0l-2 4c-3-1-5 0-7 2-2-2-4-3-7-2l-2-4z"/><path d="M10 16l2 4 2-4"/></svg>`, utcHours: [3, 4, 5] },
+  { bird: "Crow",      icon: `<svg class="w-5 h-5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7a2.5 2.5 0 0 0-4.5 1.5L6 15l-2 3 4-1 5.5-4.5A2.5 2.5 0 0 0 16 7z"/><path d="M18.5 6.5L21 7.5l-2.5 1"/><path d="M11 14v5M14 13v6"/></svg>`, utcHours: [6, 7, 8] },
+  { bird: "Duck",      icon: `<svg class="w-5 h-5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7a2 2 0 1 0-3.5 1.3C10.5 10 8 10.5 5 10.5c-.5 3 1.5 5.5 5.5 5.5h5c3 0 4.5-2 4-4.5-.5-2-2.5-2.5-4.5-4.5z"/><path d="M17 7l3 .5-2.5 1"/><path d="M3 19c2 .8 4 .8 6 0s4-.8 6 0 4 .8 6 0"/></svg>`, utcHours: [9, 10, 11] },
+  { bird: "Eagle",     icon: `<svg class="w-5 h-5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19c0-5 2-11 7-11 2.5 0 4 1.5 4 3.5h2.5c0 2-1.5 3-3.5 3 0 2-1 3.5-2.5 4.5"/><circle cx="13.5" cy="10.5" r="0.75" fill="currentColor"/></svg>`, utcHours: [12, 13, 14] },
+  { bird: "Finch",     icon: `<svg class="w-5 h-5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 8a2.5 2.5 0 0 0-4.5 1L6 13l-2 2 3.5-.5c1.5 1 3.5 1 5-.5 1.5-1.5 2-3.5 3-6z"/><path d="M17.5 7.5L20 8.5l-2.5 1"/><path d="M10.5 15v4M13 14.5V19"/></svg>`, utcHours: [15, 16, 17] },
+  { bird: "Goose",     icon: `<svg class="w-5 h-5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5.5a1.5 1.5 0 0 0-2.5 1.2c0 2.5 1 4.3-1 5.3-3 1.5-6.5.5-8.5-.5-.5 2.5 1.5 5 5.5 5h4c2.5 0 4-1.5 3.5-4-.5-2-1-4-1-7z"/><path d="M17.5 5.5L20 6l-2.5 1"/><path d="M10 16.5V20M13 16.5V20"/></svg>`, utcHours: [18, 19, 20] },
+  { bird: "Heron",     icon: `<svg class="w-5 h-5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5c-1.5 0-2 1.5-1.5 3.5.5 2-1.5 3-4.5 3.5-2 .3-3.5 1.5-4 3 2.5.8 5.5.5 7.5-1 1.5-1.2 2-3 1.5-5.5C13.7 7 14 5 15 5z"/><path d="M15 5l6 1-6 .8"/><path d="M9.5 15.5V21M12 14.5V21"/></svg>`, utcHours: [21, 22, 23] }
 ];
 
 function format12Hour(h) {
@@ -846,42 +948,6 @@ function utcHourToLocalHour(utcHour, refDate = new Date()) {
 function localHourToUtcHour(localHour, refDate = new Date()) {
   const d = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate(), localHour, 0, 0);
   return d.getUTCHours();
-}
-
-function getWingspanFromUtcHour(utcHour, minute = 0, refDate = new Date()) {
-  for (const entry of WINGSPAN_SCHEDULE) {
-    const idx = entry.utcHours.indexOf(utcHour);
-    if (idx !== -1) {
-      const mm = String(minute).padStart(2, "0");
-      const localStart = utcHourToLocalHour(entry.utcHours[0], refDate);
-      const localEnd = (utcHourToLocalHour(entry.utcHours[2], refDate) + 1) % 24;
-      return {
-        bird: entry.bird,
-        icon: entry.icon,
-        slot: idx + 1,
-        shortLabel: `${entry.bird} ${idx + 1}`,
-        label: `${entry.bird} ${idx + 1} (:${mm})`,
-        range: `${format12Hour(localStart)} – ${format12Hour(localEnd)}`
-      };
-    }
-  }
-  return { bird: "Unknown", icon: "🪶", slot: 1, shortLabel: "WS Time", label: "--", range: "" };
-}
-
-function updateLiveClock() {
-  const now = new Date();
-  const ws = getWingspanFromUtcHour(now.getUTCHours(), now.getUTCMinutes(), now);
-
-  document.getElementById("liveWingspanTime").textContent = ws.label;
-  document.getElementById("liveBirdIcon").textContent = ws.icon;
-  document.getElementById("liveLocalTime").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  document.getElementById("liveBlockRange").textContent = `${ws.bird} Block: ${ws.range}`;
-
-  document.getElementById("homeCardWsTime").textContent = ws.label;
-  document.getElementById("homeCardBirdIcon").textContent = ws.icon;
-
-  document.getElementById("navTimeIcon").textContent = ws.icon;
-  document.getElementById("navWsTimeLabel").textContent = ws.label;
 }
 
 window.convertLocalToWingspan = function() {
@@ -912,11 +978,11 @@ function renderTimetable() {
 
   const tbody = document.getElementById("timetableBody");
   tbody.innerHTML = WINGSPAN_SCHEDULE.map(row => `
-    <tr>
-      <td class="py-2 pr-2 font-bold text-slate-800">${row.icon} ${row.bird}</td>
-      <td class="py-2 px-2 text-slate-600">${format12Hour(utcHourToLocalHour(row.utcHours[0]))}</td>
-      <td class="py-2 px-2 text-slate-600">${format12Hour(utcHourToLocalHour(row.utcHours[1]))}</td>
-      <td class="py-2 pl-2 text-slate-600">${format12Hour(utcHourToLocalHour(row.utcHours[2]))}</td>
+    <tr class="hover:bg-slate-50/80">
+      <td class="py-2 pl-2.5 pr-1.5 font-bold text-slate-800 whitespace-nowrap"><span class="inline-flex items-center gap-2">${row.icon}<span>${row.bird}</span></span></td>
+      <td class="py-2 px-1.5 text-right font-mono tabular-nums text-xs text-slate-700 whitespace-nowrap">${format12Hour(utcHourToLocalHour(row.utcHours[0]))}</td>
+      <td class="py-2 px-1.5 text-right font-mono tabular-nums text-xs text-slate-700 whitespace-nowrap">${format12Hour(utcHourToLocalHour(row.utcHours[1]))}</td>
+      <td class="py-2 pl-1.5 pr-2.5 text-right font-mono tabular-nums text-xs text-slate-700 whitespace-nowrap">${format12Hour(utcHourToLocalHour(row.utcHours[2]))}</td>
     </tr>
   `).join("");
 }
@@ -940,7 +1006,7 @@ window.setupPlayers = function() {
   container.innerHTML = "";
   for (let i = 0; i < count; i++) {
     const name = existing[i] || `Player ${i + 1}`;
-    container.innerHTML += `<input type="text" value="${name}" onchange="syncPlayerNames()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-slate-50" />`;
+    container.innerHTML += `<input type="text" value="${escapeHtml(name)}" onchange="syncPlayerNames()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-slate-50" />`;
   }
   resetTimer();
 };
@@ -1098,7 +1164,7 @@ function renderTimerUI() {
     const isCur = idx === timerState.activeIdx;
     return `
       <div class="py-2 flex items-center justify-between text-sm ${isCur ? "font-bold text-emerald-900" : "text-slate-700"}">
-        <span>${isCur ? "▶ " : ""}${p.name} <span class="text-xs font-normal text-slate-400">(${p.turns} turns)</span></span>
+        <span>${isCur ? "▶ " : ""}${escapeHtml(p.name)} <span class="text-xs font-normal text-slate-400">(${p.turns} turns)</span></span>
         <div class="text-right">
           <span class="font-mono">${formatMs(p.timeMs)}</span>
           <span class="text-xs text-slate-400 ml-2">avg ${avgSec}</span>
@@ -1114,7 +1180,7 @@ function renderTimerUI() {
   } else {
     log.innerHTML = timerState.moves.map(m => `
       <div class="py-1.5 flex justify-between text-xs">
-        <span class="text-slate-600"><strong>#${m.moveNum}</strong> ${m.playerName}</span>
+        <span class="text-slate-600"><strong>#${m.moveNum}</strong> ${escapeHtml(m.playerName)}</span>
         <span class="font-mono font-semibold text-slate-800">${(m.durationMs / 1000).toFixed(1)}s</span>
       </div>
     `).join("");
@@ -1166,25 +1232,79 @@ function normalizeMatch(m) {
   };
 }
 
-function initLocalDB() {
-  return new Promise(resolve => {
-    try {
-      const req = indexedDB.open(DB_NAME, DB_VERSION);
-      req.onupgradeneeded = e => {
-        const db = e.target.result;
-        if (!db.objectStoreNames.contains(STORE_NAME)) {
-          db.createObjectStore(STORE_NAME, { keyPath: "id" });
-        }
+function getWingspanFromUtcHour(utcHour, minute = 0, refDate = new Date()) {
+  for (const entry of WINGSPAN_SCHEDULE) {
+    const idx = entry.utcHours.indexOf(utcHour);
+    if (idx !== -1) {
+      const mm = String(minute).padStart(2, "0");
+      const localStart = utcHourToLocalHour(entry.utcHours[0], refDate);
+      const localEnd = (utcHourToLocalHour(entry.utcHours[2], refDate) + 1) % 24;
+      return {
+        bird: entry.bird,
+        icon: entry.icon,
+        slot: idx + 1,
+        shortLabel: `${entry.bird} ${idx + 1}`,
+        label: `${entry.bird} ${idx + 1}\u00A0(:${mm})`,
+        range: `${format12Hour(localStart)} – ${format12Hour(localEnd)}`
       };
-      req.onsuccess = e => {
-        dbLocal = e.target.result;
-        resolve(dbLocal);
-      };
-      req.onerror = () => resolve(null);
-    } catch {
-      resolve(null);
     }
+  }
+  return { bird: "Unknown", icon: `<svg class="w-5 h-5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><path d="M16 8l-9 9"/></svg>`, slot: 1, shortLabel: "WS Time", label: "--", range: "" };
+}
+
+function updateLiveClock() {
+  const now = new Date();
+  const ws = getWingspanFromUtcHour(now.getUTCHours(), now.getUTCMinutes(), now);
+
+  document.getElementById("liveWingspanTime").textContent = ws.label;
+  document.getElementById("liveBirdIcon").innerHTML = ws.icon.replace('w-5 h-5', 'w-7 h-7');
+  document.getElementById("liveLocalTime").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  document.getElementById("liveBlockRange").textContent = `${ws.bird} Block: ${ws.range}`;
+
+  document.getElementById("homeCardWsTime").textContent = ws.label;
+  document.getElementById("homeCardBirdIcon").innerHTML = ws.icon.replace('w-5 h-5', 'w-8 h-8');
+
+  document.getElementById("navTimeIcon").innerHTML = ws.icon;
+  document.getElementById("navWsTimeLabel").innerHTML = `<span class="lg:whitespace-nowrap">${escapeHtml(ws.label)}</span>`;
+}
+
+function initLocalDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      resolve(null);
+      return;
+    }
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = event => {
+      const db = event.target.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: "id" });
+      }
+    };
+    request.onsuccess = event => {
+      dbLocal = event.target.result;
+      resolve(dbLocal);
+    };
+    request.onerror = event => {
+      console.warn("IndexedDB open error:", event.target.error);
+      reject(event.target.error);
+    };
   });
+}
+
+// Toggle to `false` for production builds so empty stores stay empty
+const PREVIEW_SEED_MODE = false;
+
+const SAMPLE_MATCHES_SEED = [];
+
+async function seedSampleMatchesIfEmpty() {
+  if (!PREVIEW_SEED_MODE || SAMPLE_MATCHES_SEED.length === 0) return;
+  const existing = await getLocalMatches();
+  if (existing.length === 0) {
+    for (const sample of SAMPLE_MATCHES_SEED) {
+      await putLocalMatch(sample);
+    }
+  }
 }
 
 function getLocalMatches() {
@@ -1192,7 +1312,7 @@ function getLocalMatches() {
   return new Promise(resolve => {
     const tx = dbLocal.transaction(STORE_NAME, "readonly");
     const req = tx.objectStore(STORE_NAME).getAll();
-    req.onsuccess = () => resolve((req.result || []).map(normalizeMatch).sort((a, b) => b.date.localeCompare(a.date)));
+    req.onsuccess = () => resolve((req.result || []).map(normalizeMatch).sort((a, b) => (b.date || "").localeCompare(a.date || "")));
     req.onerror = () => resolve([]);
   });
 }
@@ -1659,7 +1779,7 @@ window.autoFillFromScreenshots = async function() {
   const btn = document.getElementById("aiParseBtn");
   btn.disabled = true;
   statusEl.classList.remove("hidden");
-  statusEl.textContent = "⚡ Extracting scoreboard & per-player boards with Gemini AI...";
+  statusEl.textContent = "Extracting scoreboard & per-player boards with Gemini AI...";
 
   const cards = Array.from(document.querySelectorAll("#playerCardsContainer .player-form-card"));
   const playerSlotDescriptions = [];
@@ -1765,7 +1885,7 @@ Return ONLY raw JSON.`;
   }
   renderPerPlayerUploadSlots();
 
-  statusEl.textContent = `✅ Auto-filled ${modalPlayerCount} player(s) & matched their boards! Review below, then save.`;
+  statusEl.textContent = `Auto-filled ${modalPlayerCount} player(s) & matched their boards! Review below, then save.`;
 };
 
 window.saveMatchFromModal = async function() {
@@ -1961,8 +2081,12 @@ function renderMatchesList() {
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button onclick="openMatchModal('${m.id}')" title="Edit Match"
-              class="text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg transition">
-              ✏️ Edit
+              class="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+              </svg>
+              <span>Edit</span>
             </button>
             <button onclick="deleteMatch('${m.id}')" title="Delete Match"
               class="text-slate-400 hover:text-rose-600 text-lg font-bold px-1.5 leading-none">&times;</button>
@@ -1973,13 +2097,17 @@ function renderMatchesList() {
           ${sortedPlayers.map(p => {
             const s = p.scores || {};
             const isWinner = topScore > 0 && (p.totalScore || 0) === topScore;
-            const badgeText = isWinner ? (winnersCount > 1 ? "🤝 Tie" : "🏆 Winner") : "";
+            const trophySvg = `<svg class="w-3.5 h-3.5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v5a6 6 0 0 1-12 0V4z"/><path d="M6 6H4a2 2 0 0 0 0 4h2M18 6h2a2 2 0 0 1 0 4h-2"/><path d="M12 15v5M8 20h8"/></svg>`;
+            const tieSvg = `<svg class="w-3.5 h-3.5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12l4 4 4-4"/><path d="M4 9l4 3 4-3 4 3 4-3"/></svg>`;
+            const badgeHtml = isWinner
+              ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">${winnersCount > 1 ? `${tieSvg}<span>Tie</span>` : `${trophySvg}<span>Winner</span>`}</span>`
+              : "";
             return `
               <div class="rounded-xl p-3 border ${isWinner ? "bg-emerald-50/40 border-emerald-200" : "bg-slate-50/70 border-slate-200/70"} space-y-2">
                 <div class="flex justify-between items-center">
                   <div class="flex items-center gap-2">
                     <span class="font-bold text-slate-800 text-sm">${escapeHtml(p.name)}</span>
-                    ${badgeText ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">${badgeText}</span>` : ""}
+                    ${badgeHtml}
                   </div>
                   <span class="text-lg font-extrabold text-[#1e3a2f]">${p.totalScore || 0} <span class="text-xs font-normal text-slate-500">pts</span></span>
                 </div>
@@ -2011,9 +2139,18 @@ function renderMatchesList() {
                             <span class="text-[10px] text-slate-400 ml-1">(${escapeHtml(b.habitat || "Board")})</span>
                           </div>
                           <div class="flex gap-1.5 text-[10px] text-slate-600">
-                            <span class="bg-amber-50 text-amber-800 px-1.5 py-0.5 rounded">🌾 ${escapeHtml(b.cachedFood || b.cachedCount || 0)}</span>
-                            <span class="bg-sky-50 text-sky-800 px-1.5 py-0.5 rounded">🃏 ${b.tucks || 0}</span>
-                            <span class="bg-emerald-50 text-emerald-800 px-1.5 py-0.5 rounded">🥚 ${b.eggs || 0}</span>
+                            <span class="inline-flex items-center gap-1 bg-amber-50 text-amber-800 px-1.5 py-0.5 rounded">
+                              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V8"/><path d="M12 13c-3 0-5-2-5-5 3 0 5 2 5 5z"/><path d="M12 11c3 0 5-2 5-5-3 0-5 2-5 5z"/></svg>
+                              <span>${escapeHtml(b.cachedFood || b.cachedCount || 0)}</span>
+                            </span>
+                            <span class="inline-flex items-center gap-1 bg-sky-50 text-sky-800 px-1.5 py-0.5 rounded">
+                              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="12" height="16" rx="2"/><path d="M17 7h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9"/></svg>
+                              <span>${b.tucks || 0}</span>
+                            </span>
+                            <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 px-1.5 py-0.5 rounded">
+                              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-4.2 5.4-6.5 9.4-6.5 12.5a6.5 6.5 0 0 0 13 0C18.5 12.4 16.2 8.4 12 3z"/></svg>
+                              <span>${b.eggs || 0}</span>
+                            </span>
                           </div>
                         </div>
                       `).join("")}
@@ -2038,13 +2175,54 @@ function renderMatchesList() {
 }
 
 function renderAnalytics() {
-  const entries = [];
+  const allNamesSet = new Set();
   matchesCache.forEach(raw => {
     const m = normalizeMatch(raw);
+    m.players.forEach(p => {
+      const cleanName = (p.name || "").trim();
+      if (cleanName) allNamesSet.add(cleanName);
+    });
+  });
+  const allNames = Array.from(allNamesSet).sort((a, b) => a.localeCompare(b));
+
+  // Prune any selections that no longer exist in current matches
+  analyticsFilterState.players = analyticsFilterState.players.filter(name => allNames.includes(name));
+  analyticsFilterState.opponents = analyticsFilterState.opponents.filter(name => allNames.includes(name));
+
+  renderAnalyticsFilterControls(allNames);
+
+  // Filter matches by player count and opponent(s) first
+  const filteredMatches = matchesCache.map(normalizeMatch).filter(m => {
+    if (analyticsFilterState.playerCount !== "all") {
+      if (m.players.length !== Number(analyticsFilterState.playerCount)) return false;
+    }
+    if (analyticsFilterState.opponents.length > 0) {
+      const matchPlayerNames = m.players.map(p => (p.name || "").trim().toLowerCase());
+      const hasAnyOpponent = analyticsFilterState.opponents.some(opp =>
+        matchPlayerNames.includes(opp.toLowerCase())
+      );
+      if (!hasAnyOpponent) return false;
+    }
+    return true;
+  });
+
+  // Collect matching player entries (filtered by selected IGNs if any are active)
+  const entries = [];
+  filteredMatches.forEach(m => {
     const topScore = m.players.length ? Math.max(...m.players.map(p => p.totalScore || 0)) : 0;
     m.players.forEach(p => {
+      const cleanName = (p.name || "").trim();
+      if (analyticsFilterState.players.length > 0) {
+        const matchesSelectedPlayer = analyticsFilterState.players.some(
+          sel => sel.toLowerCase() === cleanName.toLowerCase()
+        );
+        if (!matchesSelectedPlayer) return;
+      }
       entries.push({
         ...p,
+        matchId: m.id,
+        matchDate: m.date,
+        playerCount: m.players.length,
         isWin: topScore > 0 && (p.totalScore || 0) === topScore
       });
     });
@@ -2117,7 +2295,7 @@ function renderAnalytics() {
   const sortedBirds = Object.values(birdMap).sort((a, b) => (b.cached + b.tucks + b.eggs) - (a.cached + a.tucks + a.eggs));
   const tbody = document.getElementById("topBirdsTableBody");
   if (sortedBirds.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">No bird details logged yet.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">${total === 0 ? "No logs match the selected filters." : "No bird details logged yet."}</td></tr>`;
   } else {
     tbody.innerHTML = sortedBirds.map(b => `
       <tr>
@@ -2130,6 +2308,104 @@ function renderAnalytics() {
     `).join("");
   }
 }
+
+// ==================== ANALYTICS FILTERS ====================
+let analyticsFilterState = {
+  playerCount: "all", // "all" | 2 | 3 | 4 | 5
+  players: [],        // array of selected player names / IGNs
+  opponents: []       // array of selected opponent names
+};
+
+function renderAnalyticsFilterControls(allNames = []) {
+  // Update player count toggle buttons
+  document.querySelectorAll("#analyticsPlayerCountGroup .af-pcount-btn").forEach(btn => {
+    const val = btn.dataset.pcount;
+    const isActive = String(analyticsFilterState.playerCount) === String(val);
+    btn.className = isActive
+      ? "af-pcount-btn py-1.5 rounded-lg text-xs font-bold border transition bg-[#3b5769] text-[#f2f3d9] border-[#3b5769]"
+      : "af-pcount-btn py-1.5 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50";
+  });
+
+  const playersCountEl = document.getElementById("analyticsSelectedPlayersCount");
+  const opponentsCountEl = document.getElementById("analyticsSelectedOpponentsCount");
+  const playersChipsEl = document.getElementById("analyticsPlayerChips");
+  const opponentsChipsEl = document.getElementById("analyticsOpponentChips");
+
+  if (playersCountEl) {
+    playersCountEl.textContent = analyticsFilterState.players.length
+      ? `${analyticsFilterState.players.length} selected`
+      : "All players";
+  }
+  if (opponentsCountEl) {
+    opponentsCountEl.textContent = analyticsFilterState.opponents.length
+      ? `${analyticsFilterState.opponents.length} selected`
+      : "Any opponent";
+  }
+
+  if (!playersChipsEl || !opponentsChipsEl) return;
+
+  if (allNames.length === 0) {
+    playersChipsEl.innerHTML = `<span class="text-xs text-slate-400">No players found</span>`;
+    opponentsChipsEl.innerHTML = `<span class="text-xs text-slate-400">No opponents found</span>`;
+    return;
+  }
+
+  playersChipsEl.innerHTML = allNames.map(name => {
+    const selected = analyticsFilterState.players.includes(name);
+    return `
+      <button type="button" onclick="toggleAnalyticsPlayerFilter('${escapeHtml(name).replace(/'/g, "&#39;")}')"
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+          selected
+            ? "bg-[#3b5769] text-[#f2f3d9] border-[#3b5769] shadow-2xs"
+            : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
+        }">
+        ${selected ? `<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>` : ""}<span>${escapeHtml(name)}</span>
+      </button>
+    `;
+  }).join("");
+
+  opponentsChipsEl.innerHTML = allNames.map(name => {
+    const selected = analyticsFilterState.opponents.includes(name);
+    return `
+      <button type="button" onclick="toggleAnalyticsOpponentFilter('${escapeHtml(name).replace(/'/g, "&#39;")}')"
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+          selected
+            ? "bg-[#81523f] text-[#f2f3d9] border-[#81523f] shadow-2xs"
+            : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
+        }">
+        ${selected ? `<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>` : ""}<span>${escapeHtml(name)}</span>
+      </button>
+    `;
+  }).join("");
+}
+
+window.setAnalyticsPlayerCount = function(countVal) {
+  analyticsFilterState.playerCount = countVal === "all" ? "all" : Number(countVal);
+  renderAnalytics();
+};
+
+window.toggleAnalyticsPlayerFilter = function(name) {
+  const idx = analyticsFilterState.players.indexOf(name);
+  if (idx === -1) analyticsFilterState.players.push(name);
+  else analyticsFilterState.players.splice(idx, 1);
+  renderAnalytics();
+};
+
+window.toggleAnalyticsOpponentFilter = function(name) {
+  const idx = analyticsFilterState.opponents.indexOf(name);
+  if (idx === -1) analyticsFilterState.opponents.push(name);
+  else analyticsFilterState.opponents.splice(idx, 1);
+  renderAnalytics();
+};
+
+window.resetAnalyticsFilters = function() {
+  analyticsFilterState = {
+    playerCount: "all",
+    players: [],
+    opponents: []
+  };
+  renderAnalytics();
+};
 
 // ==================== 7. CSV & JSON EXPORTS ====================
 function downloadFile(filename, content, mimeType) {
@@ -2262,13 +2538,27 @@ window.switchTab = function(tabName) {
     const navBtn = document.getElementById(`nav-${t}`);
     if (navBtn) navBtn.classList.toggle("active", t === tabName);
   });
+
+  // Expand container on desktop for sub-tabs while keeping Home compact
+  const mainEl = document.getElementById("appMainContainer");
+  const navInner = document.getElementById("bottomNavInner");
+  if (mainEl && navInner) {
+    if (tabName !== "home") {
+      mainEl.className = "max-w-2xl lg:max-w-6xl mx-auto px-4 py-4 space-y-4 transition-[max-width] duration-150";
+      navInner.className = "max-w-2xl lg:max-w-6xl mx-auto grid grid-cols-4 h-16 transition-[max-width] duration-150";
+    } else {
+      mainEl.className = "max-w-2xl mx-auto px-4 py-4 space-y-4 transition-[max-width] duration-150";
+      navInner.className = "max-w-2xl mx-auto grid grid-cols-4 h-16 transition-[max-width] duration-150";
+    }
+  }
+
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
 
 function syncBrowserThemeColor() {
   const isDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
   const meta = document.getElementById("themeColorMeta");
-  if (meta) meta.setAttribute("content", isDark ? "#1e3a2f" : "#e7ede9");
+  if (meta) meta.setAttribute("content", isDark ? "#273b47" : "#3b5769");
 }
 
 window.openLightbox = function(src) {
@@ -2290,6 +2580,7 @@ window.openLightbox = function(src) {
   setupPlayers();
   updateApiKeyBadge();
   await initLocalDB();
+  await seedSampleMatchesIfEmpty();
   matchesCache = await getLocalMatches();
   renderMatchesAndAnalytics();
 })();
