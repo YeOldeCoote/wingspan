@@ -9,6 +9,7 @@
   <link rel="manifest" href="./manifest.json" />
   <title>Wingspan Companion</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -673,8 +674,26 @@
           <button onclick="saveGeminiApiKey()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#1e3a2f]">Save Key</button>
         </div>
       </div>
+
+      <!-- Hidden Admin-Only Card Catalog Uploader (visible only to deb.coligado@gmail.com) -->
+      <div id="adminCatalogSection" class="hidden border-t border-slate-200 pt-3 mt-1 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">Card Catalog Maintenance</span>
+          <span id="adminCatalogVersionBadge" class="text-[10px] font-semibold bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded-full">Empty</span>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          Upload any BoardGameGeek Wingspan <code class="font-mono text-[10px] bg-slate-100 px-1 rounded">.xlsx</code> spreadsheet to update bird &amp; bonus card data for all users.
+        </p>
+        <input type="file" id="adminXlsxUploadInput" accept=".xlsx,.xls" onchange="handleAdminCatalogUpload(event)"
+          class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-800 file:text-white hover:file:bg-emerald-900" />
+        <p id="adminCatalogUploadStatus" class="hidden text-[11px] font-medium text-emerald-800"></p>
+      </div>
     </div>
   </div>
+
+  <!-- Shared Datalists for Bird & Bonus Card Autocomplete -->
+  <datalist id="wingspanBirdDatalist"></datalist>
+  <datalist id="wingspanBonusDatalist"></datalist>
 
   <!-- ==================== LOG / EDIT MATCH MODAL ==================== -->
   <div id="matchModal" class="hidden fixed inset-0 bg-black/60 z-50 overflow-y-auto p-3 sm:p-6">
@@ -789,7 +808,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 // ==================== CUSTOM DIALOG HELPERS (NO ALERT/CONFIRM) ====================
 function showMessageDialog(message, title = "Wingspan Companion") {
@@ -807,7 +826,7 @@ function showMessageDialog(message, title = "Wingspan Companion") {
   });
 }
 
-function showConfirmDialog(message, title = "Confirm Action") {
+function showConfirmDialog(message, title = "Confirm Action", confirmLabel = "Delete", isDanger = true) {
   return new Promise(resolve => {
     const modal = document.getElementById("dialogModal");
     document.getElementById("dialogTitle").textContent = title;
@@ -815,8 +834,10 @@ function showConfirmDialog(message, title = "Confirm Action") {
     const cancelBtn = document.getElementById("dialogCancelBtn");
     const confirmBtn = document.getElementById("dialogConfirmBtn");
     cancelBtn.classList.remove("hidden");
-    confirmBtn.textContent = "Delete";
-    confirmBtn.className = "px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600";
+    confirmBtn.textContent = confirmLabel;
+    confirmBtn.className = isDanger
+      ? "px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600"
+      : "px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#1e3a2f]";
     cancelBtn.onclick = () => { modal.classList.add("hidden"); resolve(false); };
     confirmBtn.onclick = () => { modal.classList.add("hidden"); resolve(true); };
     modal.classList.remove("hidden");
@@ -849,6 +870,285 @@ try {
 
 let currentUser = null;
 let unsubscribeCloud = null;
+
+// ==================== MASTER BIRD & BONUS CARD CATALOG (ADMIN: deb.coligado@gmail.com) ====================
+const CATALOG_ADMIN_EMAIL = "deb.coligado@gmail.com";
+const CATALOG_CACHE_KEY = "wingspan_master_card_catalog_v1";
+let masterCardCatalog = {
+  updatedAt: "",
+  sourceDate: "",
+  birds: [],
+  bonusCards: []
+};
+let birdLookupByName = new Map();
+
+function isCatalogAdmin(user = currentUser) {
+  return Boolean(user && user.email && user.email.toLowerCase() === CATALOG_ADMIN_EMAIL);
+}
+
+function updateAdminCatalogVisibility() {
+  const section = document.getElementById("adminCatalogSection");
+  if (!section) return;
+  if (isCatalogAdmin()) {
+    section.classList.remove("hidden");
+    const badge = document.getElementById("adminCatalogVersionBadge");
+    if (badge) {
+      badge.textContent = masterCardCatalog.birds.length
+        ? `${masterCardCatalog.birds.length} birds • ${masterCardCatalog.sourceDate || "Synced"}`
+        : "Not uploaded yet";
+    }
+  } else {
+    section.classList.add("hidden");
+  }
+}
+
+function mapSpreadsheetExpansionToId(rawExp = "") {
+  const s = String(rawExp || "").toLowerCase().trim();
+  if (!s) return "";
+  if (s.includes("swift")) return "swift_start";
+  if (s.includes("america")) return "americas";
+  if (s.includes("asia")) return "asia";
+  if (s.includes("europe") && s.includes("central")) return "central_eu_fan";
+  if (s.includes("europe")) return "european";
+  if (s.includes("oceania")) return "oceania";
+  if (s.includes("nz") || s.includes("zealand")) return "nz_fan";
+  if (s.includes("british") || s.includes("uk")) return "british_fan";
+  if (s.includes("canada")) return "canada_fan";
+  if (s.includes("us") || s.includes("usa")) return "us_fan";
+  if (s.includes("base") || s.includes("core")) return "base";
+  return "";
+}
+
+function applyMasterCatalog(catalogData) {
+  if (!catalogData || typeof catalogData !== "object") return;
+  masterCardCatalog = {
+    updatedAt: catalogData.updatedAt || "",
+    sourceDate: catalogData.sourceDate || "",
+    birds: Array.isArray(catalogData.birds) ? catalogData.birds : [],
+    bonusCards: Array.isArray(catalogData.bonusCards) ? catalogData.bonusCards : []
+  };
+
+  birdLookupByName = new Map();
+  masterCardCatalog.birds.forEach(b => {
+    if (b && b.name) {
+      birdLookupByName.set(b.name.toLowerCase().trim(), b);
+    }
+  });
+
+  const birdListEl = document.getElementById("wingspanBirdDatalist");
+  if (birdListEl) {
+    birdListEl.innerHTML = masterCardCatalog.birds
+      .map(b => `<option value="${escapeHtml(b.name)}"></option>`)
+      .join("");
+  }
+
+  const bonusListEl = document.getElementById("wingspanBonusDatalist");
+  if (bonusListEl) {
+    bonusListEl.innerHTML = masterCardCatalog.bonusCards
+      .map(bc => `<option value="${escapeHtml(bc.name)}"></option>`)
+      .join("");
+  }
+
+  updateAdminCatalogVisibility();
+}
+
+function loadCachedMasterCatalog() {
+  try {
+    const raw = localStorage.getItem(CATALOG_CACHE_KEY);
+    if (raw) applyMasterCatalog(JSON.parse(raw));
+  } catch {
+    // Ignore malformed local cache
+  }
+}
+
+async function syncMasterCatalogFromCloud() {
+  if (!dbCloud) return;
+  try {
+    const snap = await getDoc(doc(dbCloud, "catalog", "wingspan_cards"));
+    if (snap.exists()) {
+      const data = snap.data();
+      applyMasterCatalog(data);
+      try {
+        localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(data));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+  } catch (err) {
+    console.warn("Card catalog fetch skipped:", err);
+  }
+}
+
+function resolveCanonicalBirdName(rawName) {
+  const clean = String(rawName || "").trim();
+  if (!clean || birdLookupByName.size === 0) return clean;
+  const exact = birdLookupByName.get(clean.toLowerCase());
+  if (exact) return exact.name;
+  // Substring / near match fallback
+  const lower = clean.toLowerCase();
+  for (const [key, entry] of birdLookupByName.entries()) {
+    if (key.includes(lower) || lower.includes(key)) return entry.name;
+  }
+  return clean;
+}
+
+function autoDetectExpansionsFromPlayers(players = []) {
+  if (!Array.isArray(players) || birdLookupByName.size === 0) return;
+  let changed = false;
+  players.forEach(p => {
+    (p.birds || []).forEach(b => {
+      const meta = birdLookupByName.get(String(b.name || "").toLowerCase().trim());
+      if (meta && meta.expansionId && !selectedExpansions.includes(meta.expansionId)) {
+        selectedExpansions.push(meta.expansionId);
+        changed = true;
+      }
+    });
+  });
+  if (changed) renderExpansionSelector();
+}
+
+window.handleBirdNameInput = function(inputEl) {
+  const val = inputEl.value.trim().toLowerCase();
+  if (!val || birdLookupByName.size === 0) return;
+  const meta = birdLookupByName.get(val);
+  if (!meta) return;
+
+  const row = inputEl.closest(".b-row");
+  if (row && Array.isArray(meta.habitats) && meta.habitats.length > 0) {
+    const habSelect = row.querySelector(".b-habitat");
+    if (habSelect && !meta.habitats.includes(habSelect.value)) {
+      habSelect.value = meta.habitats[0];
+    }
+  }
+
+  if (meta.expansionId && !selectedExpansions.includes(meta.expansionId)) {
+    selectedExpansions.push(meta.expansionId);
+    renderExpansionSelector();
+  }
+};
+
+function parseWingspanWorkbook(workbook) {
+  const birds = [];
+  const bonusCards = [];
+  const seenBirds = new Set();
+  const seenBonus = new Set();
+
+  workbook.SheetNames.forEach(sheetName => {
+    const sheet = workbook.Sheets[sheetName];
+    const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+    if (!rows.length) return;
+
+    const sampleKeys = Object.keys(rows[0]).map(k => k.toLowerCase().trim());
+    const isBonusSheet = sheetName.toLowerCase().includes("bonus") ||
+      (sampleKeys.some(k => k.includes("condition") || k.includes("explanatory") || k.includes("%")) && !sampleKeys.some(k => k.includes("wingspan")));
+
+    rows.forEach(r => {
+      const normRow = {};
+      Object.entries(r).forEach(([k, v]) => {
+        normRow[k.toLowerCase().trim()] = v;
+      });
+
+      if (isBonusSheet) {
+        const bName = String(normRow["name"] || normRow["bonus card"] || normRow["card name"] || "").trim();
+        if (!bName || seenBonus.has(bName.toLowerCase())) return;
+        seenBonus.add(bName.toLowerCase());
+        const rawExp = normRow["expansion"] || normRow["set"] || "";
+        bonusCards.push({
+          name: bName,
+          expansionId: mapSpreadsheetExpansionToId(rawExp)
+        });
+      } else {
+        const name = String(normRow["common name"] || normRow["bird"] || normRow["name"] || "").trim();
+        if (!name || seenBirds.has(name.toLowerCase())) return;
+        seenBirds.add(name.toLowerCase());
+
+        const habitats = [];
+        const hasTrueFlag = val => ["x", "yes", "true", "1", "y"].includes(String(val || "").toLowerCase().trim());
+        if (hasTrueFlag(normRow["forest"])) habitats.push("Forest");
+        if (hasTrueFlag(normRow["grassland"])) habitats.push("Grassland");
+        if (hasTrueFlag(normRow["wetland"])) habitats.push("Wetland");
+
+        const rawExp = normRow["expansion"] || normRow["set"] || "";
+        const pts = Number(normRow["victory points"] || normRow["points"] || normRow["vp"] || 0) || 0;
+
+        birds.push({
+          name,
+          habitats,
+          points: pts,
+          expansionId: mapSpreadsheetExpansionToId(rawExp)
+        });
+      }
+    });
+  });
+
+  return { birds, bonusCards };
+}
+
+window.handleAdminCatalogUpload = async function(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const statusEl = document.getElementById("adminCatalogUploadStatus");
+  statusEl.classList.remove("hidden");
+
+  if (!isCatalogAdmin() || !dbCloud) {
+    statusEl.textContent = "Unauthorized or cloud unavailable.";
+    return;
+  }
+
+  if (typeof XLSX === "undefined") {
+    statusEl.textContent = "Spreadsheet parser still loading—try again in a moment.";
+    return;
+  }
+
+  try {
+    statusEl.textContent = "Reading spreadsheet...";
+    const dateMatch = file.name.match(/(20\d{2})[-_]?(\d{2})[-_]?(\d{2})/);
+    const fileDateStr = dateMatch ? `${dateMatch[1]}-${dateMatch[2]}-${dateMatch[3]}` : new Date().toISOString().split("T")[0];
+
+    if (masterCardCatalog.sourceDate && fileDateStr < masterCardCatalog.sourceDate) {
+      const proceed = await showConfirmDialog(
+        `This file looks older (${fileDateStr}) than the currently active catalog (${masterCardCatalog.sourceDate}). Overwrite anyway?`,
+        "Older Spreadsheet Detected"
+      );
+      if (!proceed) {
+        statusEl.textContent = "Upload cancelled.";
+        event.target.value = "";
+        return;
+      }
+    }
+
+    const buffer = await file.arrayBuffer();
+    const workbook = XLSX.read(buffer, { type: "array" });
+    const { birds, bonusCards } = parseWingspanWorkbook(workbook);
+
+    if (birds.length === 0) {
+      statusEl.textContent = "No bird rows detected in that spreadsheet.";
+      event.target.value = "";
+      return;
+    }
+
+    const payload = {
+      updatedAt: new Date().toISOString(),
+      sourceDate: fileDateStr,
+      birds,
+      bonusCards
+    };
+
+    await setDoc(doc(dbCloud, "catalog", "wingspan_cards"), payload);
+    applyMasterCatalog(payload);
+    try {
+      localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore quota errors
+    }
+
+    statusEl.textContent = `Published ${birds.length} birds & ${bonusCards.length} bonus cards (${fileDateStr}).`;
+  } catch (err) {
+    statusEl.textContent = `Upload failed: ${err.message}`;
+  } finally {
+    event.target.value = "";
+  }
+};
 
 // ==================== EXPANSION BADGE DEFINITIONS ====================
 const EXPANSION_DEFS = [
@@ -1683,7 +1983,7 @@ window.addPlayerCard = function(data = {}) {
     <!-- Bonus Cards -->
     <div class="space-y-1">
       <label class="block text-[10px] font-bold uppercase text-slate-500">Bonus Cards (Comma-Separated)</label>
-      <input type="text" placeholder="e.g. Anatomist (7), Historian (6)"
+      <input type="text" list="wingspanBonusDatalist" placeholder="e.g. Anatomist (7), Historian (6)"
         value="${escapeHtml((data.bonusCards || []).join(", "))}"
         class="p-bonus-cards w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white" />
     </div>
@@ -1718,7 +2018,7 @@ function appendBirdRowElement(container, data = {}) {
     <div class="flex gap-1.5 items-end">
       <div class="flex-1">
         <span class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Bird Name</span>
-        <input type="text" placeholder="e.g. Common Raven" value="${escapeHtml(data.name || "")}" class="b-name w-full border border-slate-300 rounded px-2 py-1 text-xs font-semibold" />
+        <input type="text" list="wingspanBirdDatalist" oninput="handleBirdNameInput(this)" placeholder="e.g. Common Raven" value="${escapeHtml(data.name || "")}" class="b-name w-full border border-slate-300 rounded px-2 py-1 text-xs font-semibold" />
       </div>
       <div>
         <span class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Habitat</span>
@@ -1896,8 +2196,19 @@ Return ONLY raw JSON.`;
 
   for (let i = 0; i < modalPlayerCount; i++) {
     const pData = parsedData.players.find(p => Number(p.slotIndex) === i) || parsedData.players[i] || {};
+    if (Array.isArray(pData.birds)) {
+      pData.birds = pData.birds.map(b => {
+        const canonical = resolveCanonicalBirdName(b.name);
+        const meta = birdLookupByName.get(canonical.toLowerCase());
+        const habitat = (meta && Array.isArray(meta.habitats) && meta.habitats.length > 0 && !meta.habitats.includes(b.habitat))
+          ? meta.habitats[0]
+          : b.habitat;
+        return { ...b, name: canonical, habitat };
+      });
+    }
     addPlayerCard(pData);
   }
+  autoDetectExpansionsFromPlayers(parsedData.players);
   renderPerPlayerUploadSlots();
 
   statusEl.textContent = `Auto-filled ${modalPlayerCount} player(s) & matched their boards! Review below, then save.`;
@@ -2020,6 +2331,7 @@ window.handleAuthClick = async function() {
 if (auth) {
   onAuthStateChanged(auth, async user => {
     currentUser = user;
+    updateAdminCatalogVisibility();
     if (unsubscribeCloud) {
       unsubscribeCloud();
       unsubscribeCloud = null;
@@ -2516,6 +2828,9 @@ window.importFullJSON = async function(event) {
 // ==================== 8. SETTINGS, TABS & LIGHTBOX ====================
 window.openSettingsModal = function() {
   document.getElementById("geminiApiKeyInput").value = localStorage.getItem("wingspan_gemini_api_key") || "";
+  const adminStatus = document.getElementById("adminCatalogUploadStatus");
+  if (adminStatus) adminStatus.classList.add("hidden");
+  updateAdminCatalogVisibility();
   document.getElementById("settingsModal").classList.remove("hidden");
 };
 
@@ -2589,6 +2904,8 @@ window.openLightbox = function(src) {
   convertWingspanToLocal();
   setupPlayers();
   updateApiKeyBadge();
+  loadCachedMasterCatalog();
+  syncMasterCatalogFromCloud();
   await initLocalDB();
   await seedSampleMatchesIfEmpty();
   matchesCache = await getLocalMatches();
