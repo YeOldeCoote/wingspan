@@ -2062,13 +2062,13 @@ function compressImageFile(file) {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement("canvas");
-        const maxW = 768;
+        const maxW = 640;
         const scale = Math.min(1, maxW / img.width);
         canvas.width = img.width * scale;
         canvas.height = img.height * scale;
         const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.65));
+        resolve(canvas.toDataURL("image/jpeg", 0.58));
       };
       img.src = e.target.result;
     };
@@ -2259,8 +2259,26 @@ window.saveMatchFromModal = async function() {
   let safeScoreboard = [...scoreboardScreenshots];
   let safeBoards = playerBoardScreenshots.map(arr => Array.isArray(arr) ? [...arr] : []);
 
-  const calcSize = () => JSON.stringify({ safeScoreboard, safeBoards }).length;
-  while (calcSize() > 820000) {
+  const buildMatchPayload = () => {
+    const playersWithBoards = players.map((p, idx) => ({
+      ...p,
+      boardScreenshots: safeBoards[idx] || []
+    }));
+    return {
+      id: editingMatchId || ("match-" + Date.now()),
+      date: document.getElementById("mDate").value || new Date().toISOString().split("T")[0],
+      notes: document.getElementById("mNotes").value.trim(),
+      expansions: [...selectedExpansions],
+      players: playersWithBoards,
+      scoreboardScreenshots: safeScoreboard
+    };
+  };
+
+  // Measure the entire Firestore document size (UTF-8 bytes) and trim oldest/extra screenshots if needed to stay safely under Firestore's 1,048,576-byte limit
+  let matchRecord = buildMatchPayload();
+  const getPayloadBytes = obj => new TextEncoder().encode(JSON.stringify(obj)).length;
+
+  while (getPayloadBytes(matchRecord) > 900000) {
     let trimmed = false;
     for (let i = safeBoards.length - 1; i >= 0; i--) {
       if (safeBoards[i].length > 0) {
@@ -2274,23 +2292,8 @@ window.saveMatchFromModal = async function() {
       trimmed = true;
     }
     if (!trimmed) break;
+    matchRecord = buildMatchPayload();
   }
-
-  players.forEach((p, idx) => {
-    p.boardScreenshots = safeBoards[idx] || [];
-  });
-
-  const combinedScreenshots = [...safeScoreboard, ...safeBoards.flat()];
-
-  const matchRecord = {
-    id: editingMatchId || ("match-" + Date.now()),
-    date: document.getElementById("mDate").value || new Date().toISOString().split("T")[0],
-    notes: document.getElementById("mNotes").value.trim(),
-    expansions: [...selectedExpansions],
-    players,
-    scoreboardScreenshots: safeScoreboard,
-    screenshots: combinedScreenshots
-  };
 
   try {
     await saveMatchRecord(matchRecord);
@@ -2492,13 +2495,20 @@ function renderMatchesList() {
           }).join("")}
         </div>
 
-        ${m.screenshots && m.screenshots.length ? `
-          <div class="flex gap-2 overflow-x-auto pt-1">
-            ${m.screenshots.map(src => `
-              <img src="${src}" onclick="openLightbox('${src}')" class="h-16 w-24 object-cover rounded-lg border border-slate-200 cursor-pointer hover:opacity-90" />
-            `).join("")}
-          </div>
-        ` : ""}
+        ${(() => {
+          const allImgs = [
+            ...(Array.isArray(m.scoreboardScreenshots) ? m.scoreboardScreenshots : []),
+            ...m.players.flatMap(p => Array.isArray(p.boardScreenshots) ? p.boardScreenshots : []),
+            ...(Array.isArray(m.screenshots) && !Array.isArray(m.scoreboardScreenshots) ? m.screenshots : [])
+          ];
+          return allImgs.length ? `
+            <div class="flex gap-2 overflow-x-auto pt-1">
+              ${allImgs.map(src => `
+                <img src="${src}" onclick="openLightbox('${src}')" class="h-16 w-24 object-cover rounded-lg border border-slate-200 cursor-pointer hover:opacity-90" />
+              `).join("")}
+            </div>
+          ` : "";
+        })()}
       </div>
     `;
   }).join("");
