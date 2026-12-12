@@ -1280,771 +1280,286 @@ window.handleAdminCatalogUpload = async function(event) {
 function resolveCanonicalBirdName(rawName) {
   const cleaned = String(rawName || "").trim();
   if (!cleaned) return "";
-  const exact = birdLookupByName.get(cleaned.toLowerCase());
-  return exact ? exact.name : cleaned;
+  const lower = cleaned.toLowerCase();
+  const exact = birdLookupByName.get(lower);
+  if (exact) return exact.name;
+
+  // Fuzzy match against master catalog (handles minor plural/OCR typos like "Sri Lankan Blue-Magpie")
+  const normalize = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const targetNorm = normalize(cleaned);
+  let bestMatch = null;
+  let bestDist = Infinity;
+
+  for (const b of masterCardCatalog.birds) {
+    if (!b || !b.name) continue;
+    const candNorm = normalize(b.name);
+    if (candNorm === targetNorm) return b.name;
+    if (Math.abs(candNorm.length - targetNorm.length) > 3) continue;
+
+    // Simple Levenshtein distance
+    const dp = Array.from({ length: targetNorm.length + 1 }, (_, i) => i);
+    for (let j = 1; j <= candNorm.length; j++) {
+      let prev = dp[0];
+      dp[0] = j;
+      for (let i = 1; i <= targetNorm.length; i++) {
+        const temp = dp[i];
+        dp[i] = targetNorm[i - 1] === candNorm[j - 1]
+          ? prev
+          : 1 + Math.min(prev, dp[i], dp[i - 1]);
+        prev = temp;
+      }
+    }
+    const dist = dp[targetNorm.length];
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestMatch = b.name;
+    }
+  }
+
+  return bestMatch && bestDist <= 3 ? bestMatch : cleaned;
 }
 
-function autoDetectExpansionsFromPlayers(players = []) {
-  players.forEach(p => {
+function applyMasterCatalog(data) {
+  if (!data) return;
+  const birds = Array.isArray(data.birds) && data.birds.length ? data.birds : DEFAULT_BIRD_CATALOG;
+  const bonusCards = Array.isArray(data.bonusCards) && data.bonusCards.length ? data.bonusCards : DEFAULT_BONUS_CATALOG;
+  masterCardCatalog = {
+    updatedAt: data.updatedAt || "",
+    sourceDate: data.sourceDate || "",
+    birds,
+    bonusCards
+  };
+  birdLookupByName = new Map();
+  birds.forEach(b => {
+    if (b && b.name) birdLookupByName.set(b.name.toLowerCase().trim(), b);
+  });
+  updateAdminCatalogVisibility();
+}
+
+function autoDetectExpansionsFromPlayers(players) {
+  const detected = new Set(modalSelectedExpansions);
+  (players || []).forEach(p => {
     (p.birds || []).forEach(b => {
-      const meta = birdLookupByName.get(String(b.name || "").trim().toLowerCase());
-      if (meta?.expansionId && !selectedExpansions.includes(meta.expansionId)) {
-        selectedExpansions.push(meta.expansionId);
+      const info = birdLookupByName.get(String(b.name || "").toLowerCase().trim());
+      if (info && info.expansionId && info.expansionId !== "base") {
+        detected.add(info.expansionId);
       }
     });
   });
-  renderExpansionSelector();
-}
-
-function applyMasterCatalog(catalogData) {
-  if (!catalogData || typeof catalogData !== "object") return;
-  const incomingBirds = Array.isArray(catalogData.birds) && catalogData.birds.length > 0
-    ? catalogData.birds
-    : DEFAULT_BIRD_CATALOG;
-  const incomingBonus = Array.isArray(catalogData.bonusCards) && catalogData.bonusCards.length > 0
-    ? catalogData.bonusCards
-    : DEFAULT_BONUS_CATALOG;
-
-  masterCardCatalog = {
-    updatedAt: catalogData.updatedAt || "",
-    sourceDate: catalogData.sourceDate || "",
-    birds: incomingBirds,
-    bonusCards: incomingBonus
-  };
-
-  birdLookupByName = new Map();
-  masterCardCatalog.birds.forEach(b => {
-    if (b && b.name) {
-      birdLookupByName.set(b.name.toLowerCase().trim(), b);
-    }
-  });
-
-  updateAdminCatalogVisibility();
-}
-window.handleBirdNameInput = function(inputEl) {
-  const val = inputEl.value.trim().toLowerCase();
-  if (!val || birdLookupByName.size === 0) return;
-  const meta = birdLookupByName.get(val);
-  if (!meta) return;
-
-  const row = inputEl.closest(".b-row");
-  if (row && Array.isArray(meta.habitats) && meta.habitats.length > 0) {
-    const habSelect = row.querySelector(".b-habitat");
-    if (habSelect && !meta.habitats.includes(habSelect.value)) {
-      habSelect.value = meta.habitats[0];
-    }
-  }
-
-  if (meta.expansionId && !selectedExpansions.includes(meta.expansionId)) {
-    selectedExpansions.push(meta.expansionId);
+  if (detected.size > modalSelectedExpansions.size) {
+    modalSelectedExpansions = detected;
     renderExpansionSelector();
   }
-};
-
-// ==================== REAL-TIME FILTERABLE DROPDOWN FOR BIRDS & BONUS CARDS ====================
-window.filterCatalogDropdown = function(inputEl, catalogType) {
-  const wrapper = inputEl.closest(".catalog-ac-wrap");
-  if (!wrapper) return;
-  const menu = wrapper.querySelector(".catalog-ac-menu");
-  if (!menu) return;
-
-  const query = inputEl.value.trim().toLowerCase();
-  const sourceList = catalogType === "bonus" ? masterCardCatalog.bonusCards : masterCardCatalog.birds;
-
-  const startsWith = [];
-  const contains = [];
-  for (const item of sourceList) {
-    if (!item || !item.name) continue;
-    const lowerName = item.name.toLowerCase();
-    if (!query || lowerName.startsWith(query)) {
-      startsWith.push(item);
-    } else if (lowerName.includes(query)) {
-      contains.push(item);
-    }
-  }
-
-  const matches = [...startsWith, ...contains].slice(0, 30);
-  if (matches.length === 0) {
-    menu.classList.add("hidden");
-    return;
-  }
-
-  menu.innerHTML = matches.map(item => {
-    const subTag = catalogType === "bird" && Array.isArray(item.habitats) && item.habitats.length
-      ? `<span class="text-[10px] text-slate-400 font-normal ml-1.5">${escapeHtml(item.habitats.join("/"))}</span>`
-      : "";
-    return `
-      <button type="button"
-        onmousedown="selectCatalogDropdownItem(event, this, '${escapeHtml(item.name).replace(/'/g, "\\'")}', '${catalogType}')"
-        class="w-full text-left px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 flex items-center justify-between border-b border-slate-100 last:border-b-0">
-        <span>${escapeHtml(item.name)}</span>
-        ${subTag}
-      </button>
-    `;
-  }).join("");
-  menu.classList.remove("hidden");
-};
-
-window.selectCatalogDropdownItem = function(event, optionBtn, chosenName, catalogType) {
-  if (event) event.preventDefault();
-  const wrapper = optionBtn.closest(".catalog-ac-wrap");
-  if (!wrapper) return;
-  const input = wrapper.querySelector("input");
-  const menu = wrapper.querySelector(".catalog-ac-menu");
-  if (input) {
-    input.value = chosenName;
-    if (catalogType === "bird") {
-      handleBirdNameInput(input);
-    }
-  }
-  if (menu) menu.classList.add("hidden");
-};
-
-window.hideCatalogDropdownDelayed = function(inputEl) {
-  setTimeout(() => {
-    const wrapper = inputEl.closest(".catalog-ac-wrap");
-    const menu = wrapper?.querySelector(".catalog-ac-menu");
-    if (menu) menu.classList.add("hidden");
-  }, 150);
-};
-
-// ==================== EXPANSION BADGE DEFINITIONS ====================
-const EXPANSION_DEFS = [
-  {
-    id: "base",
-    name: "Base Board",
-    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="17" fill="#3272A8"/><path d="M9.5 24.5V11.5L15.5 24.5V11.5M19.5 24.5L23 11.5L26.5 24.5M20.6 20.5H25.4" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
-  },
-  {
-    id: "swift_start",
-    name: "Swift Start",
-    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="17" fill="#1F6C8C"/><path d="M15.8 13.5C15.8 11.5 11.2 11.3 11.2 14.3C11.2 17.5 16 17.8 16 21.5C16 24.6 11 24.5 11 22M24.8 13.5C24.8 11.5 20.2 11.3 20.2 14.3C20.2 17.5 25 17.8 25 21.5C25 24.6 20 24.5 20 22" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
-  },
-  {
-    id: "americas",
-    name: "Americas",
-    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="17" fill="#7CA856"/><path d="M9 24.5L12.5 11.5L16 24.5M10.2 20.5H14.8M19.5 24.5V15.5L22.5 20.5L25.5 15.5V24.5" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
-  },
-  {
-    id: "asia",
-    name: "Asia",
-    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="17" fill="#B50938"/><path d="M13.5 24.5L18 11.5L22.5 24.5M15 20.2H21" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
-  },
-  {
-    id: "european",
-    name: "European",
-    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="17" fill="#6F5B9E"/><path d="M21.5 12H14.5V24H21.5M14.5 18H20" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
-  },
-  {
-    id: "oceania",
-    name: "Oceania",
-    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="17" fill="#F2BA49"/><ellipse cx="18" cy="18" rx="4.2" ry="6.5" fill="none" stroke="#FFFFFF" stroke-width="2.6"/></svg>`
-  },
-  {
-    id: "us_fan",
-    name: "US Fan Pack",
-    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="16" fill="#FFFFFF" stroke="#183863" stroke-width="2"/><polygon points="18,4 21.5,13.5 31.5,13.5 23.5,19.5 26.5,29 18,23 9.5,29 12.5,19.5 4.5,13.5 14.5,13.5" fill="#183863"/></svg>`
-  },
-  {
-    id: "nz_fan",
-    name: "NZ Fan Pack",
-    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M31 18A13 13 0 1 0 7 25C4 19 6 9 16 7C25 5 31 12 29 20C27 26 20 29 15 26C11 23 11 17 15 15C18 13.5 21 15.5 20.5 18.5C20 20.5 17.5 21 16.5 19.5" fill="none" stroke="#CC141D" stroke-width="4.5" stroke-linecap="round"/></svg>`
-  },
-  {
-    id: "british_fan",
-    name: "British Fan Pack",
-    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><defs><clipPath id="ukClip"><circle cx="18" cy="18" r="17"/></clipPath></defs><g clip-path="url(#ukClip)"><rect width="36" height="36" fill="#012169"/><path d="M0,0 L36,36 M36,0 L0,36" stroke="#FFFFFF" stroke-width="6"/><path d="M0,0 L36,36 M36,0 L0,36" stroke="#C8102E" stroke-width="2.5"/><path d="M18,0 V36 M0,18 H36" stroke="#FFFFFF" stroke-width="9"/><path d="M18,0 V36 M0,18 H36" stroke="#C8102E" stroke-width="5"/></g></svg>`
-  },
-  {
-    id: "central_eu_fan",
-    name: "Central Europe Fan Pack",
-    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><circle cx="18" cy="18" r="17" fill="#003399"/><polygon points="18,5 21.3,14.2 31,14.2 23.2,20 26.2,29.2 18,23.5 9.8,29.2 12.8,20 5,14.2 14.7,14.2" fill="#FFCC00"/></svg>`
-  },
-  {
-    id: "canada_fan",
-    name: "Canada Fan Pack",
-    svg: `<svg viewBox="0 0 36 36" class="w-full h-full"><path d="M18 3L20.5 9.5L25 8.5L23.5 15L29.5 14L27.5 18.5L31 20.5L24.5 24.5L25.5 27.5H19.2V33H16.8V27.5H10.5L11.5 24.5L5 20.5L8.5 18.5L6.5 14L12.5 15L11 8.5L15.5 9.5Z" fill="#D52B1E"/></svg>`
-  }
-];
-
-function renderExpansionBadgesInline(expansionIds = []) {
-  if (!Array.isArray(expansionIds) || expansionIds.length === 0) return "";
-  const matched = expansionIds
-    .map(id => EXPANSION_DEFS.find(e => e.id === id))
-    .filter(Boolean);
-  if (matched.length === 0) return "";
-  return `
-    <div class="flex flex-wrap items-center gap-1.5 pt-1">
-      ${matched.map(exp => `
-        <span title="${escapeHtml(exp.name)}" class="inline-flex items-center gap-1 bg-slate-100 border border-slate-200/80 rounded-full pr-2 pl-0.5 py-0.5 text-[10px] font-semibold text-slate-700">
-          <span class="w-4 h-4 inline-block shrink-0">${exp.svg}</span>
-          <span>${escapeHtml(exp.name)}</span>
-        </span>
-      `).join("")}
-    </div>
-  `;
 }
-
-// ==================== 1. WINGSPAN TIME ENGINE (UTC-ANCHORED) ====================
-const WINGSPAN_SCHEDULE = [
-  { bird: "Albatross", icon: `<svg class="w-5 h-5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13c4-5 8-5 10-1 2-4 6-4 10 1"/><path d="M12 12v4l-1.5 1.5M12 16l1.5 1.5"/></svg>`, utcHours: [0, 1, 2] },
-  { bird: "Buzzard",   icon: `<svg class="w-5 h-5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10c3-3 6-3 9 0 3-3 6-3 9 0l-2 4c-3-1-5 0-7 2-2-2-4-3-7-2l-2-4z"/><path d="M10 16l2 4 2-4"/></svg>`, utcHours: [3, 4, 5] },
-  { bird: "Crow",      icon: `<svg class="w-5 h-5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7a2.5 2.5 0 0 0-4.5 1.5L6 15l-2 3 4-1 5.5-4.5A2.5 2.5 0 0 0 16 7z"/><path d="M18.5 6.5L21 7.5l-2.5 1"/><path d="M11 14v5M14 13v6"/></svg>`, utcHours: [6, 7, 8] },
-  { bird: "Duck",      icon: `<svg class="w-5 h-5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7a2 2 0 1 0-3.5 1.3C10.5 10 8 10.5 5 10.5c-.5 3 1.5 5.5 5.5 5.5h5c3 0 4.5-2 4-4.5-.5-2-2.5-2.5-4.5-4.5z"/><path d="M17 7l3 .5-2.5 1"/><path d="M3 19c2 .8 4 .8 6 0s4-.8 6 0 4 .8 6 0"/></svg>`, utcHours: [9, 10, 11] },
-  { bird: "Eagle",     icon: `<svg class="w-5 h-5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19c0-5 2-11 7-11 2.5 0 4 1.5 4 3.5h2.5c0 2-1.5 3-3.5 3 0 2-1 3.5-2.5 4.5"/><circle cx="13.5" cy="10.5" r="0.75" fill="currentColor"/></svg>`, utcHours: [12, 13, 14] },
-  { bird: "Finch",     icon: `<svg class="w-5 h-5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 8a2.5 2.5 0 0 0-4.5 1L6 13l-2 2 3.5-.5c1.5 1 3.5 1 5-.5 1.5-1.5 2-3.5 3-6z"/><path d="M17.5 7.5L20 8.5l-2.5 1"/><path d="M10.5 15v4M13 14.5V19"/></svg>`, utcHours: [15, 16, 17] },
-  { bird: "Goose",     icon: `<svg class="w-5 h-5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5.5a1.5 1.5 0 0 0-2.5 1.2c0 2.5 1 4.3-1 5.3-3 1.5-6.5.5-8.5-.5-.5 2.5 1.5 5 5.5 5h4c2.5 0 4-1.5 3.5-4-.5-2-1-4-1-7z"/><path d="M17.5 5.5L20 6l-2.5 1"/><path d="M10 16.5V20M13 16.5V20"/></svg>`, utcHours: [18, 19, 20] },
-  { bird: "Heron",     icon: `<svg class="w-5 h-5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5c-1.5 0-2 1.5-1.5 3.5.5 2-1.5 3-4.5 3.5-2 .3-3.5 1.5-4 3 2.5.8 5.5.5 7.5-1 1.5-1.2 2-3 1.5-5.5C13.7 7 14 5 15 5z"/><path d="M15 5l6 1-6 .8"/><path d="M9.5 15.5V21M12 14.5V21"/></svg>`, utcHours: [21, 22, 23] }
-];
-
-function format12Hour(h) {
-  const normalized = ((h % 24) + 24) % 24;
-  const period = normalized >= 12 ? "PM" : "AM";
-  const hr12 = normalized % 12 === 0 ? 12 : normalized % 12;
-  return `${hr12}:00 ${period}`;
-}
-
-function getLocalTimezoneShort() {
-  try {
-    const parts = new Intl.DateTimeFormat([], { timeZoneName: "short" }).formatToParts(new Date());
-    return parts.find(p => p.type === "timeZoneName")?.value || "Local";
-  } catch {
-    return "Local";
-  }
-}
-
-function utcHourToLocalHour(utcHour, refDate = new Date()) {
-  const d = new Date(Date.UTC(refDate.getUTCFullYear(), refDate.getUTCMonth(), refDate.getUTCDate(), utcHour, 0, 0));
-  return d.getHours();
-}
-
-function localHourToUtcHour(localHour, refDate = new Date()) {
-  const d = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate(), localHour, 0, 0);
-  return d.getUTCHours();
-}
-
-window.convertLocalToWingspan = function() {
-  const val = document.getElementById("convLocalInput").value;
-  if (!val) return;
-  const [hh, mm] = val.split(":").map(Number);
-  const utcHr = localHourToUtcHour(hh);
-  const ws = getWingspanFromUtcHour(utcHr, mm);
-  document.getElementById("convLocalResult").textContent = ws.label;
-};
-
-window.convertWingspanToLocal = function() {
-  const bird = document.getElementById("convBirdSelect").value;
-  const slotIdx = Number(document.getElementById("convSlotSelect").value);
-  const entry = WINGSPAN_SCHEDULE.find(e => e.bird === bird);
-  if (!entry) return;
-  const utcHr = entry.utcHours[slotIdx];
-  const localHr = utcHourToLocalHour(utcHr);
-  const period = localHr >= 12 ? "PM" : "AM";
-  const hr12 = localHr % 12 === 0 ? 12 : localHr % 12;
-  const tz = getLocalTimezoneShort();
-  document.getElementById("convWingspanResult").textContent = `${hr12}:00 ${period} – ${hr12}:59 ${period} (${tz})`;
-};
-
-function renderTimetable() {
-  const tzBadge = document.getElementById("timetableTzBadge");
-  if (tzBadge) tzBadge.textContent = `Your Timezone (${getLocalTimezoneShort()})`;
-
-  const tbody = document.getElementById("timetableBody");
-  tbody.innerHTML = WINGSPAN_SCHEDULE.map(row => `
-    <tr class="hover:bg-slate-50/80">
-      <td class="py-2 pl-2.5 pr-1.5 font-bold text-slate-800 whitespace-nowrap"><span class="inline-flex items-center gap-2">${row.icon}<span>${row.bird}</span></span></td>
-      <td class="py-2 px-1.5 text-right font-mono tabular-nums text-xs text-slate-700 whitespace-nowrap">${format12Hour(utcHourToLocalHour(row.utcHours[0]))}</td>
-      <td class="py-2 px-1.5 text-right font-mono tabular-nums text-xs text-slate-700 whitespace-nowrap">${format12Hour(utcHourToLocalHour(row.utcHours[1]))}</td>
-      <td class="py-2 pl-1.5 pr-2.5 text-right font-mono tabular-nums text-xs text-slate-700 whitespace-nowrap">${format12Hour(utcHourToLocalHour(row.utcHours[2]))}</td>
-    </tr>
-  `).join("");
-}
-
-// ==================== 2. MULTI-PLAYER TURN TIMER ====================
-let timerState = {
-  players: [],
-  activeIdx: 0,
-  running: false,
-  paused: false,
-  turnStartTime: null,
-  lastTick: null,
-  moves: [],
-  intervalId: null
-};
-
-window.setupPlayers = function() {
-  const count = Number(document.getElementById("timerPlayerCount").value);
-  const container = document.getElementById("playerNameInputs");
-  const existing = Array.from(container.querySelectorAll("input")).map(i => i.value);
-  container.innerHTML = "";
-  for (let i = 0; i < count; i++) {
-    const name = existing[i] || `Player ${i + 1}`;
-    container.innerHTML += `<input type="text" value="${escapeHtml(name)}" onchange="syncPlayerNames()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-slate-50" />`;
-  }
-  resetTimer();
-};
-
-window.syncPlayerNames = function() {
-  const inputs = document.querySelectorAll("#playerNameInputs input");
-  inputs.forEach((inp, idx) => {
-    if (timerState.players[idx]) timerState.players[idx].name = inp.value.trim() || `Player ${idx + 1}`;
-  });
-  renderTimerUI();
-};
-
-function formatMs(ms) {
-  const totalSec = Math.max(0, Math.floor(ms / 1000));
-  const mins = Math.floor(totalSec / 60);
-  const secs = totalSec % 60;
-  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-}
-
-window.resetTimer = function() {
-  clearInterval(timerState.intervalId);
-  const mode = document.getElementById("timerMode").value;
-  const minsInput = document.getElementById("countdownMinutes");
-  minsInput.classList.toggle("hidden", mode !== "down");
-  const initialMs = mode === "down" ? Number(minsInput.value || 25) * 60 * 1000 : 0;
-
-  const inputs = document.querySelectorAll("#playerNameInputs input");
-  const players = Array.from(inputs).map((inp, idx) => ({
-    name: inp.value.trim() || `Player ${idx + 1}`,
-    timeMs: initialMs,
-    turns: 0
-  }));
-
-  timerState = {
-    players,
-    activeIdx: 0,
-    running: false,
-    paused: false,
-    turnStartTime: null,
-    lastTick: null,
-    moves: [],
-    intervalId: null
-  };
-  document.getElementById("pauseBtn").textContent = "Pause";
-  renderTimerUI();
-};
-
-function startTickLoop() {
-  clearInterval(timerState.intervalId);
-  timerState.intervalId = setInterval(() => {
-    if (!timerState.running || timerState.paused) return;
-    const now = Date.now();
-    const delta = now - timerState.lastTick;
-    timerState.lastTick = now;
-
-    const mode = document.getElementById("timerMode").value;
-    const p = timerState.players[timerState.activeIdx];
-    if (mode === "up") p.timeMs += delta;
-    else p.timeMs = Math.max(0, p.timeMs - delta);
-
-    renderTimerUI();
-  }, 200);
-}
-
-window.endCurrentTurn = function() {
-  const now = Date.now();
-  if (!timerState.running) {
-    timerState.running = true;
-    timerState.paused = false;
-    timerState.turnStartTime = now;
-    timerState.lastTick = now;
-    startTickLoop();
-    renderTimerUI();
-    return;
-  }
-  if (timerState.paused) {
-    togglePauseTimer();
-    return;
-  }
-
-  const elapsedMoveMs = now - timerState.turnStartTime;
-  const currentPlayer = timerState.players[timerState.activeIdx];
-  currentPlayer.turns += 1;
-  timerState.moves.unshift({
-    moveNum: timerState.moves.length + 1,
-    playerIdx: timerState.activeIdx,
-    playerName: currentPlayer.name,
-    durationMs: elapsedMoveMs
-  });
-
-  timerState.activeIdx = (timerState.activeIdx + 1) % timerState.players.length;
-  timerState.turnStartTime = now;
-  timerState.lastTick = now;
-  renderTimerUI();
-};
-
-window.togglePauseTimer = function() {
-  if (!timerState.running) return;
-  timerState.paused = !timerState.paused;
-  if (!timerState.paused) {
-    timerState.lastTick = Date.now();
-    timerState.turnStartTime = Date.now();
-  }
-  document.getElementById("pauseBtn").textContent = timerState.paused ? "Resume" : "Pause";
-  renderTimerUI();
-};
-
-window.undoLastTurn = function() {
-  if (timerState.moves.length === 0) return;
-  const last = timerState.moves.shift();
-  const mode = document.getElementById("timerMode").value;
-  const p = timerState.players[last.playerIdx];
-  p.turns = Math.max(0, p.turns - 1);
-  if (mode === "up") p.timeMs = Math.max(0, p.timeMs - last.durationMs);
-  else p.timeMs += last.durationMs;
-
-  timerState.activeIdx = last.playerIdx;
-  timerState.turnStartTime = Date.now();
-  timerState.lastTick = Date.now();
-  renderTimerUI();
-};
-
-function renderTimerUI() {
-  const active = timerState.players[timerState.activeIdx];
-  if (!active) return;
-
-  const zone = document.getElementById("bigTapZone");
-  const tag = document.getElementById("timerStatusTag");
-  if (!timerState.running) {
-    zone.className = "w-full rounded-2xl p-6 text-center shadow-lg transition bg-[#1e3a2f] text-white flex flex-col items-center justify-center min-h-[180px]";
-    tag.textContent = "Tap Anywhere Here to Start";
-  } else if (timerState.paused) {
-    zone.className = "w-full rounded-2xl p-6 text-center shadow-lg transition bg-amber-600 text-white flex flex-col items-center justify-center min-h-[180px]";
-    tag.textContent = "Paused — Tap to Resume";
-  } else {
-    zone.className = "w-full rounded-2xl p-6 text-center shadow-lg transition bg-emerald-700 text-white flex flex-col items-center justify-center min-h-[180px]";
-    tag.textContent = "Active Turn — Tap to End Turn";
-  }
-
-  document.getElementById("activePlayerDisplay").textContent = active.name;
-  document.getElementById("activeClockDisplay").textContent = formatMs(active.timeMs);
-
-  const curSec = timerState.running && !timerState.paused && timerState.turnStartTime
-    ? ((Date.now() - timerState.turnStartTime) / 1000).toFixed(1)
-    : "0.0";
-  document.getElementById("currentMoveDuration").textContent = `Current turn: ${curSec}s • Tap anywhere here when turn ends`;
-
-  const statsList = document.getElementById("playerStatsList");
-  const mode = document.getElementById("timerMode").value;
-  const initialMs = Number(document.getElementById("countdownMinutes").value || 25) * 60 * 1000;
-
-  statsList.innerHTML = timerState.players.map((p, idx) => {
-    const spentMs = mode === "up" ? p.timeMs : Math.max(0, initialMs - p.timeMs);
-    const avgSec = p.turns > 0 ? (spentMs / p.turns / 1000).toFixed(1) + "s" : "--";
-    const isCur = idx === timerState.activeIdx;
-    return `
-      <div class="py-2 flex items-center justify-between text-sm ${isCur ? "font-bold text-emerald-900" : "text-slate-700"}">
-        <span>${isCur ? "▶ " : ""}${escapeHtml(p.name)} <span class="text-xs font-normal text-slate-400">(${p.turns} turns)</span></span>
-        <div class="text-right">
-          <span class="font-mono">${formatMs(p.timeMs)}</span>
-          <span class="text-xs text-slate-400 ml-2">avg ${avgSec}</span>
-        </div>
-      </div>
-    `;
-  }).join("");
-
-  document.getElementById("totalMovesBadge").textContent = `${timerState.moves.length} moves`;
-  const log = document.getElementById("moveHistoryLog");
-  if (timerState.moves.length === 0) {
-    log.innerHTML = `<p class="text-slate-400 text-xs py-3 text-center">No turns completed yet.</p>`;
-  } else {
-    log.innerHTML = timerState.moves.map(m => `
-      <div class="py-1.5 flex justify-between text-xs">
-        <span class="text-slate-600"><strong>#${m.moveNum}</strong> ${escapeHtml(m.playerName)}</span>
-        <span class="font-mono font-semibold text-slate-800">${(m.durationMs / 1000).toFixed(1)}s</span>
-      </div>
-    `).join("");
-  }
-}
-
-// ==================== 3. HYBRID STORAGE (CLOUD FIRESTORE + LOCAL INDEXEDDB) ====================
-const DB_NAME = "WingspanCompanionDB";
-const DB_VERSION = 1;
-const STORE_NAME = "matches";
-let dbLocal = null;
-let matchesCache = [];
-let editingMatchId = null;
-let scoreboardScreenshots = [];
-let playerBoardScreenshots = [];
-let modalPlayerCount = 2;
-let selectedExpansions = [];
 
 function escapeHtml(str) {
-  return String(str || "")
+  return String(str ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
-function normalizeMatch(m) {
-  if (Array.isArray(m.players) && m.players.length > 0) {
-    return {
-      ...m,
-      expansions: Array.isArray(m.expansions) ? m.expansions : []
-    };
-  }
-  return {
-    id: m.id,
-    date: m.date,
-    notes: m.notes || "",
-    expansions: Array.isArray(m.expansions) ? m.expansions : [],
-    players: [
-      {
-        name: m.player || "You",
-        scores: m.scores || { birds: 0, bonus: 0, goals: 0, eggs: 0, cached: 0, tucks: 0, nectar: 0 },
-        totalScore: m.totalScore || 0,
-        bonusCards: m.bonusCards || [],
-        birds: m.birds || []
-      }
-    ],
-    screenshots: m.screenshots || []
-  };
-}
-
-function normalizeBonusEntry(item) {
-  if (!item) return { name: "", points: 0 };
-  if (typeof item === "object") {
-    return {
-      name: String(item.name || "").trim(),
-      points: Number(item.points ?? 0) || 0
-    };
-  }
-  const str = String(item).trim();
-  const match = str.match(/^(.*?)\s*\((-?\d+)\s*(?:pts?|points?)?\)\s*$/i);
-  if (match) {
-    return { name: match[1].trim(), points: Number(match[2]) || 0 };
-  }
-  return { name: str, points: 0 };
-}
-
-function formatBonusDisplay(item) {
-  const b = normalizeBonusEntry(item);
-  if (!b.name) return "";
-  return `${b.name} (${b.points} pts)`;
-}
-
-function renderPlayerBirdsBiomeGrid(birds = []) {
-  if (!Array.isArray(birds) || birds.length === 0) return "";
-
-  const biomes = [
-    {
-      key: "Forest",
-      label: "Forest",
-      badgeClass: "bg-emerald-50 text-emerald-900 border-emerald-200",
-      icon: `<svg class="w-3.5 h-3.5 shrink-0 text-emerald-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l5 7h-3l4 6H6l4-6H7l5-7z"/><path d="M12 16v5"/></svg>`
-    },
-    {
-      key: "Grassland",
-      label: "Grassland",
-      badgeClass: "bg-amber-50 text-amber-900 border-amber-200",
-      icon: `<svg class="w-3.5 h-3.5 shrink-0 text-amber-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M7 19c0-4 1.5-7 3-9"/><path d="M12 19V7"/><path d="M17 19c0-4-1.5-7-3-9"/></svg>`
-    },
-    {
-      key: "Wetland",
-      label: "Wetland",
-      badgeClass: "bg-sky-50 text-sky-900 border-sky-200",
-      icon: `<svg class="w-3.5 h-3.5 shrink-0 text-sky-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14c2.5 1.2 4.5 1.2 7 0s4.5-1.2 7 0 3.5 1 4 .6"/><path d="M3 18c2.5 1.2 4.5 1.2 7 0s4.5-1.2 7 0 3.5 1 4 .6"/></svg>`
+function handleBirdInputChange(inputEl) {
+  const row = inputEl.closest(".bird-row");
+  if (!row) return;
+  const val = inputEl.value.trim().toLowerCase();
+  const info = birdLookupByName.get(val);
+  if (info) {
+    const habSelect = row.querySelector(".b-habitat");
+    if (habSelect && Array.isArray(info.habitats) && info.habitats.length && !info.habitats.includes(habSelect.value)) {
+      habSelect.value = info.habitats[0];
     }
-  ];
-
-  const cacheIcon = `<svg class="w-3.5 h-3.5 text-amber-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><path d="M12 8v8M9 11l3-3 3 3"/></svg>`;
-  const eggIcon = `<svg class="w-3.5 h-3.5 text-stone-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4c-3.5 0-6 4.8-6 9.5A6 6 0 0 0 18 13.5C18 8.8 15.5 4 12 4z"/></svg>`;
-  const tuckIcon = `<svg class="w-3.5 h-3.5 text-indigo-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 9h6M9 13h4"/></svg>`;
-
-  const activeBiomes = biomes.filter(bm =>
-    birds.some(b => String(b.habitat || "Forest").toLowerCase() === bm.key.toLowerCase())
-  );
-
-  if (activeBiomes.length === 0) return "";
-
-  return `
-    <div class="pt-1 space-y-2">
-      ${activeBiomes.map(bm => {
-        const rowBirds = birds.filter(b => String(b.habitat || "Forest").toLowerCase() === bm.key.toLowerCase());
-        const colCount = Math.max(5, rowBirds.length);
-        const slots = Array.from({ length: colCount }, (_, idx) => rowBirds[idx] || null);
-
-        return `
-          <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-            <table class="w-full text-left border-collapse text-[11px]">
-              <thead>
-                <tr class="border-b border-slate-200 ${bm.badgeClass}">
-                  <th class="py-1.5 px-2 font-extrabold whitespace-nowrap w-24 border-r border-slate-200/80">
-                    <span class="inline-flex items-center gap-1">${bm.icon}<span>${bm.label}</span></span>
-                  </th>
-                  ${slots.map((b, idx) => `
-                    <th class="py-1.5 px-2 font-bold text-slate-800 min-w-[92px] border-r border-slate-100 last:border-r-0 align-top">
-                      ${b
-                        ? `<div class="leading-tight">${escapeHtml(b.name)}</div>`
-                        : `<span class="text-[10px] font-normal text-slate-400">Bird ${idx + 1}</span>`
-                      }
-                    </th>
-                  `).join("")}
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 font-mono text-[11px]">
-                <tr>
-                  <td class="py-1 px-2 font-sans font-semibold text-slate-600 whitespace-nowrap border-r border-slate-200/80 bg-slate-50/70" title="Cached Food">
-                    <span class="inline-flex items-center gap-1">${cacheIcon}<span>Cache</span></span>
-                  </td>
-                  ${slots.map(b => {
-                    if (!b) return `<td class="py-1 px-2 text-center text-slate-300 border-r border-slate-100 last:border-r-0">—</td>`;
-                    const count = Number(b.cachedCount || 0);
-                    const detail = String(b.cachedFood || "").trim();
-                    const display = detail ? `${count} (${escapeHtml(detail)})` : `${count}`;
-                    return `<td class="py-1 px-2 text-center font-semibold text-slate-700 border-r border-slate-100 last:border-r-0">${display}</td>`;
-                  }).join("")}
-                </tr>
-                <tr>
-                  <td class="py-1 px-2 font-sans font-semibold text-slate-600 whitespace-nowrap border-r border-slate-200/80 bg-slate-50/70" title="Eggs">
-                    <span class="inline-flex items-center gap-1">${eggIcon}<span>Eggs</span></span>
-                  </td>
-                  ${slots.map(b => `
-                    <td class="py-1 px-2 text-center font-semibold text-slate-700 border-r border-slate-100 last:border-r-0">
-                      ${b ? Number(b.eggs || 0) : `<span class="text-slate-300">—</span>`}
-                    </td>
-                  `).join("")}
-                </tr>
-                <tr>
-                  <td class="py-1 px-2 font-sans font-semibold text-slate-600 whitespace-nowrap border-r border-slate-200/80 bg-slate-50/70" title="Tucked Cards">
-                    <span class="inline-flex items-center gap-1">${tuckIcon}<span>Tucked</span></span>
-                  </td>
-                  ${slots.map(b => `
-                    <td class="py-1 px-2 text-center font-semibold text-slate-700 border-r border-slate-100 last:border-r-0">
-                      ${b ? Number(b.tucks || 0) : `<span class="text-slate-300">—</span>`}
-                    </td>
-                  `).join("")}
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        `;
-      }).join("")}
-    </div>
-  `;
-}
-
-function getWingspanFromUtcHour(utcHour, minute = 0) {
-  const entry = WINGSPAN_SCHEDULE.find(e => e.utcHours.includes(utcHour)) || WINGSPAN_SCHEDULE[0];
-  const slot = entry.utcHours.indexOf(utcHour) + 1;
-  const mm = String(minute).padStart(2, "0");
-  return {
-    bird: entry.bird,
-    icon: entry.icon,
-    slot,
-    label: `${entry.bird} ${slot} (:${mm})`
-  };
-}
-
-function updateLiveClocks() {
-  const now = new Date();
-  const utcHr = now.getUTCHours();
-  const min = now.getMinutes();
-  const ws = getWingspanFromUtcHour(utcHr, min);
-
-  const liveWsEl = document.getElementById("liveWingspanTime");
-  if (liveWsEl) liveWsEl.textContent = ws.label;
-
-  const liveIconEl = document.getElementById("liveBirdIcon");
-  if (liveIconEl) liveIconEl.innerHTML = ws.icon;
-
-  const homeBirdIcon = document.getElementById("homeCardBirdIcon");
-  if (homeBirdIcon) homeBirdIcon.innerHTML = ws.icon;
-
-  const homeWsTime = document.getElementById("homeCardWsTime");
-  if (homeWsTime) homeWsTime.textContent = ws.label;
-
-  const navTimeIcon = document.getElementById("navTimeIcon");
-  if (navTimeIcon) navTimeIcon.innerHTML = ws.icon;
-
-  const navWsLabel = document.getElementById("navWsTimeLabel");
-  if (navWsLabel) navWsLabel.textContent = `${ws.bird} ${ws.slot}`;
-
-  const localTimeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  const liveLocalEl = document.getElementById("liveLocalTime");
-  if (liveLocalEl) liveLocalEl.textContent = localTimeStr;
-
-  const localHr = now.getHours();
-  const nextHr = (localHr + 1) % 24;
-  const blockRangeEl = document.getElementById("liveBlockRange");
-  if (blockRangeEl) {
-    blockRangeEl.textContent = `${format12Hour(localHr)} – ${format12Hour(nextHr)} (${getLocalTimezoneShort()})`;
+    if (info.expansionId && info.expansionId !== "base" && !modalSelectedExpansions.has(info.expansionId)) {
+      modalSelectedExpansions.add(info.expansionId);
+      renderExpansionSelector();
+    }
   }
 }
+
+function closeAllCatalogDropdowns() {
+  document.querySelectorAll(".catalog-dropdown-menu").forEach(el => el.remove());
+}
+
+function showFilteredCatalogDropdown(inputEl, type) {
+  closeAllCatalogDropdowns();
+  const query = inputEl.value.trim().toLowerCase();
+  const items = type === "bird" ? masterCardCatalog.birds : masterCardCatalog.bonusCards;
+
+  const prefixMatches = [];
+  const subMatches = [];
+  for (const item of items) {
+    if (!item || !item.name) continue;
+    const lower = item.name.toLowerCase();
+    if (!query || lower.startsWith(query)) {
+      prefixMatches.push(item);
+    } else if (lower.includes(query)) {
+      subMatches.push(item);
+    }
+  }
+  const matches = [...prefixMatches, ...subMatches].slice(0, 35);
+  if (!matches.length) return;
+
+  const menu = document.createElement("div");
+  menu.className = "catalog-dropdown-menu absolute left-0 right-0 top-full mt-1 bg-white border border-slate-300 rounded-xl shadow-xl z-50 max-h-48 overflow-y-auto divide-y divide-slate-100 text-xs";
+
+  matches.forEach(item => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "w-full text-left px-3 py-2 hover:bg-emerald-50 flex items-center justify-between gap-2 transition";
+    const habText = type === "bird" && Array.isArray(item.habitats)
+      ? `<span class="text-[10px] text-slate-400 shrink-0">${item.habitats.map(h => h[0]).join("/")}</span>`
+      : "";
+    btn.innerHTML = `<span class="font-semibold text-slate-800 truncate">${escapeHtml(item.name)}</span>${habText}`;
+    btn.onmousedown = (e) => {
+      e.preventDefault();
+      inputEl.value = item.name;
+      if (type === "bird") handleBirdInputChange(inputEl);
+      closeAllCatalogDropdowns();
+    };
+    menu.appendChild(btn);
+  });
+
+  const wrapper = inputEl.parentElement;
+  wrapper.style.position = "relative";
+  wrapper.appendChild(menu);
+}
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".catalog-autocomplete-wrap")) {
+    closeAllCatalogDropdowns();
+  }
+});
+
+// ==================== INDEXEDDB LOCAL STORAGE ====================
+const DB_NAME = "WingspanCompanionDB";
+const STORE_NAME = "matches";
+let localDb = null;
 
 function initLocalDB() {
-  return new Promise(resolve => {
-    try {
-      const req = indexedDB.open(DB_NAME, DB_VERSION);
-      req.onupgradeneeded = e => {
-        const db = e.target.result;
-        if (!db.objectStoreNames.contains(STORE_NAME)) {
-          db.createObjectStore(STORE_NAME, { keyPath: "id" });
-        }
-      };
-      req.onsuccess = e => {
-        dbLocal = e.target.result;
-        resolve(dbLocal);
-      };
-      req.onerror = () => resolve(null);
-    } catch {
-      resolve(null);
-    }
-  });
-}
-
-function getAllLocalMatches() {
-  return new Promise(resolve => {
-    if (!dbLocal) return resolve([]);
-    try {
-      const tx = dbLocal.transaction(STORE_NAME, "readonly");
-      const req = tx.objectStore(STORE_NAME).getAll();
-      req.onsuccess = () => {
-        const list = (req.result || []).map(normalizeMatch);
-        list.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
-        resolve(list);
-      };
-      req.onerror = () => resolve([]);
-    } catch {
-      resolve([]);
-    }
-  });
-}
-
-function saveLocalMatch(matchObj) {
   return new Promise((resolve, reject) => {
-    if (!dbLocal) return reject(new Error("Local storage unavailable"));
-    const tx = dbLocal.transaction(STORE_NAME, "readwrite");
-    tx.objectStore(STORE_NAME).put(matchObj);
-    tx.oncomplete = () => resolve(true);
-    tx.onerror = () => reject(tx.error || new Error("Failed to write local match"));
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: "id" });
+      }
+    };
+    req.onsuccess = (e) => { localDb = e.target.result; resolve(localDb); };
+    req.onerror = (e) => reject(e.target.error);
   });
 }
 
-function deleteLocalMatch(id) {
+async function getAllLocalMatches() {
+  if (!localDb) await initLocalDB();
   return new Promise((resolve, reject) => {
-    if (!dbLocal) return reject(new Error("Local storage unavailable"));
-    const tx = dbLocal.transaction(STORE_NAME, "readwrite");
-    tx.objectStore(STORE_NAME).delete(id);
-    tx.oncomplete = () => resolve(true);
-    tx.onerror = () => reject(tx.error || new Error("Failed to delete local match"));
+    const tx = localDb.transaction(STORE_NAME, "readonly");
+    const req = tx.objectStore(STORE_NAME).getAll();
+    req.onsuccess = () => resolve((req.result || []).sort((a, b) => (b.date || "").localeCompare(a.date || "") || Number(b.id) - Number(a.id)));
+    req.onerror = () => reject(req.error);
   });
 }
 
-async function loadMatchesFromActiveSource() {
-  if (currentUser && dbCloud) return;
-  matchesCache = await getAllLocalMatches();
-  renderMatchesList();
-  renderAnalytics();
+async function putLocalMatch(matchObj) {
+  if (!localDb) await initLocalDB();
+  return new Promise((resolve, reject) => {
+    const tx = localDb.transaction(STORE_NAME, "readwrite");
+    const req = tx.objectStore(STORE_NAME).put(matchObj);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
 }
 
+async function removeLocalMatch(id) {
+  if (!localDb) await initLocalDB();
+  return new Promise((resolve, reject) => {
+    const tx = localDb.transaction(STORE_NAME, "readwrite");
+    const req = tx.objectStore(STORE_NAME).delete(String(id));
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// ==================== GLOBAL APP STATE ====================
+let allMatches = [];
+let editingMatchId = null;
+let modalPlayerCount = 2;
+let scoreboardScreenshots = [];
+let scoreboardAiImages = [];
+let playerBoardScreenshots = [[], [], [], [], []];
+let playerBoardAiImages = [[], [], [], [], []];
+let modalSelectedExpansions = new Set();
+
+const WINGSPAN_EXPANSIONS = [
+  { id: "swift_start", name: "Swift Start Pack", abbr: "SS", bg: "#e2e8f0", border: "#94a3b8", text: "#1e293b" },
+  { id: "european", name: "European Expansion", abbr: "EE", bg: "#ede9fe", border: "#a78bfa", text: "#5b21b6" },
+  { id: "oceania", name: "Oceania Expansion", abbr: "OE", bg: "#fef3c7", border: "#fbbf24", text: "#92400e" },
+  { id: "asia", name: "Asia Expansion", abbr: "AE", bg: "#ffe4e6", border: "#fb7185", text: "#9f1239" },
+  { id: "americas", name: "Americas Expansion", abbr: "AM", bg: "#dcfce7", border: "#4ade80", text: "#166534" },
+  { id: "us_fan", name: "US Fan Pack", abbr: "US", bg: "#dbeafe", border: "#60a5fa", text: "#1e40af" },
+  { id: "nz_fan", name: "New Zealand Fan Pack", abbr: "NZ", bg: "#ccfbf1", border: "#2dd4bf", text: "#115e59" },
+  { id: "british_fan", name: "British Fan Pack", abbr: "UK", bg: "#fce7f3", border: "#f472b6", text: "#9d174d" },
+  { id: "central_eu_fan", name: "Central Europe Fan Pack", abbr: "CE", bg: "#ffedd5", border: "#fb923c", text: "#9a3412" },
+  { id: "canada_fan", name: "Canada Fan Pack", abbr: "CA", bg: "#fee2e2", border: "#f87171", text: "#991b1b" }
+];
+
+function getExpansionSvg(exp) {
+  return `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <rect x="2" y="2" width="20" height="20" rx="5" fill="${exp.bg}" stroke="${exp.border}" stroke-width="1.75"/>
+    <text x="12" y="15.5" text-anchor="middle" font-size="9.5" font-weight="800" font-family="Plus Jakarta Sans, sans-serif" fill="${exp.text}">${exp.abbr}</text>
+  </svg>`;
+}
+
+function renderExpansionSelector() {
+  const row = document.getElementById("expansionIconRow");
+  const label = document.getElementById("selectedExpansionsLabel");
+  if (!row) return;
+
+  row.innerHTML = WINGSPAN_EXPANSIONS.map(exp => {
+    const active = modalSelectedExpansions.has(exp.id);
+    return `
+      <button type="button"
+        onclick="toggleModalExpansion('${exp.id}')"
+        title="${exp.name}"
+        aria-label="${exp.name}"
+        aria-pressed="${active}"
+        class="exp-badge-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold ${
+          active
+            ? "bg-emerald-900 text-white border-emerald-900 shadow-sm ring-2 ring-emerald-500/40"
+            : "bg-white text-slate-600 border-slate-300 opacity-75 hover:opacity-100"
+        }">
+        ${getExpansionSvg(exp)}
+        <span>${exp.abbr}</span>
+      </button>
+    `;
+  }).join("");
+
+  if (label) {
+    if (modalSelectedExpansions.size === 0) {
+      label.textContent = "Base / None selected";
+    } else {
+      const names = WINGSPAN_EXPANSIONS
+        .filter(e => modalSelectedExpansions.has(e.id))
+        .map(e => e.name);
+      label.textContent = names.join(", ");
+    }
+  }
+}
+
+window.toggleModalExpansion = function(expId) {
+  if (modalSelectedExpansions.has(expId)) {
+    modalSelectedExpansions.delete(expId);
+  } else {
+    modalSelectedExpansions.add(expId);
+  }
+  renderExpansionSelector();
+};
+
+// ==================== AUTH & CLOUD SYNC ====================
 window.handleAuthClick = async function() {
-  if (!auth || !googleProvider) {
-    await showMessageDialog("Google Sign-In is unavailable in this environment.", "Auth Unavailable");
+  if (!auth) {
+    await showMessageDialog("Firebase Auth could not initialize in this browser.", "Authentication Unavailable");
     return;
   }
   try {
@@ -2054,9 +1569,51 @@ window.handleAuthClick = async function() {
       await signInWithPopup(auth, googleProvider);
     }
   } catch (err) {
-    await showMessageDialog(`Sign-in notice: ${err.message}`, "Authentication");
+    await showMessageDialog("Sign-in notice: " + err.message, "Authentication");
   }
 };
+
+if (auth) {
+  onAuthStateChanged(auth, async (user) => {
+    currentUser = user;
+    updateAdminCatalogVisibility();
+    const badge = document.getElementById("storageStatusBadge");
+    const btnLabel = document.getElementById("authBtnLabel");
+    const repoSub = document.getElementById("repoSubtitle");
+    const settingsText = document.getElementById("settingsAccountText");
+    const settingsAuthBtn = document.getElementById("settingsAuthBtn");
+    const uploadLocalBtn = document.getElementById("syncLocalToCloudBtn");
+
+    if (unsubscribeCloud) { unsubscribeCloud(); unsubscribeCloud = null; }
+
+    if (user) {
+      badge.textContent = `Cloud Sync • ${user.displayName || user.email}`;
+      btnLabel.textContent = "Sign Out";
+      repoSub.textContent = `Synced to ${user.email}`;
+      settingsText.textContent = `Signed in as ${user.email}. Matches sync automatically across your devices.`;
+      settingsAuthBtn.textContent = "Sign Out";
+      uploadLocalBtn.classList.remove("hidden");
+
+      const q = query(collection(dbCloud, "users", user.uid, "matches"), orderBy("date", "desc"));
+      unsubscribeCloud = onSnapshot(q, (snap) => {
+        allMatches = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderMatchesList();
+        renderAnalytics();
+      });
+    } else {
+      badge.textContent = "Local Device Mode (Offline Ready)";
+      btnLabel.textContent = "Sign In to Sync";
+      repoSub.textContent = "Saved on this device • Sign in to sync across devices";
+      settingsText.textContent = "Not signed in. Matches are currently saved only on this device.";
+      settingsAuthBtn.textContent = "Sign in with Google";
+      uploadLocalBtn.classList.add("hidden");
+
+      allMatches = await getAllLocalMatches();
+      renderMatchesList();
+      renderAnalytics();
+    }
+  });
+}
 
 window.uploadLocalMatchesToCloud = async function() {
   if (!currentUser || !dbCloud) return;
@@ -2065,925 +1622,18 @@ window.uploadLocalMatchesToCloud = async function() {
     await showMessageDialog("No local matches found on this device to upload.", "Cloud Sync");
     return;
   }
-  let uploaded = 0;
+  const ok = await showConfirmDialog(`Upload ${localMatches.length} local match(es) to your Google cloud account?`, "Upload Local Matches", "Upload", false);
+  if (!ok) return;
   for (const m of localMatches) {
-    await setDoc(doc(dbCloud, "users", currentUser.uid, "matches", String(m.id)), m);
-    uploaded += 1;
+    const cleanMatch = JSON.parse(JSON.stringify(m));
+    await setDoc(doc(dbCloud, "users", currentUser.uid, "matches", String(m.id)), cleanMatch);
   }
-  await showMessageDialog(`Uploaded ${uploaded} local match(es) to your Google cloud account!`, "Cloud Sync Complete");
+  await showMessageDialog(`Uploaded ${localMatches.length} match(es) to your cloud repository!`, "Upload Complete");
 };
 
-function renderExpansionSelector() {
-  const row = document.getElementById("expansionIconRow");
-  const label = document.getElementById("selectedExpansionsLabel");
-  if (!row) return;
-
-  row.innerHTML = EXPANSION_DEFS.map(exp => {
-    const active = selectedExpansions.includes(exp.id);
-    return `
-      <button type="button" onclick="toggleMatchExpansion('${exp.id}')" title="${escapeHtml(exp.name)}"
-        class="exp-badge-btn inline-flex items-center gap-1.5 rounded-full pr-2.5 pl-1 py-1 text-xs font-semibold border transition ${
-          active
-            ? "bg-emerald-900 text-white border-emerald-900 shadow-sm"
-            : "bg-white text-slate-600 border-slate-300 opacity-70 hover:opacity-100"
-        }">
-        <span class="w-4 h-4 inline-block shrink-0">${exp.svg}</span>
-        <span>${escapeHtml(exp.name)}</span>
-      </button>
-    `;
-  }).join("");
-
-  if (label) {
-    const names = selectedExpansions
-      .map(id => EXPANSION_DEFS.find(e => e.id === id)?.name)
-      .filter(Boolean);
-    label.textContent = names.length ? names.join(", ") : "None selected";
-  }
-}
-
-window.toggleMatchExpansion = function(expId) {
-  if (selectedExpansions.includes(expId)) {
-    selectedExpansions = selectedExpansions.filter(id => id !== expId);
-  } else {
-    selectedExpansions.push(expId);
-  }
-  renderExpansionSelector();
-};
-
-function compressImageFile(file, maxW = 640, quality = 0.58) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = e => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, maxW / img.width);
-        const w = Math.round(img.width * scale);
-        const h = Math.round(img.height * scale);
-        const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL("image/jpeg", quality));
-      };
-      img.onerror = () => reject(new Error("Invalid image file"));
-      img.src = e.target.result;
-    };
-    reader.onerror = () => reject(new Error("Failed to read file"));
-    reader.readAsDataURL(file);
-  });
-}
-
-window.handleScoreboardUpload = async function(event) {
-  const files = Array.from(event.target.files || []);
-  for (const f of files) {
-    try {
-      const dataUrl = await compressImageFile(f);
-      scoreboardScreenshots.push(dataUrl);
-    } catch {}
-  }
-  event.target.value = "";
-  renderScoreboardPreviews();
-};
-
-function renderScoreboardPreviews() {
-  const badge = document.getElementById("scoreboardCountBadge");
-  if (badge) badge.textContent = `${scoreboardScreenshots.length} attached`;
-  const row = document.getElementById("scoreboardPreviewRow");
-  if (!row) return;
-  row.innerHTML = scoreboardScreenshots.map((src, idx) => `
-    <div class="relative shrink-0">
-      <img src="${src}" onclick="openLightbox('${src}')" class="h-14 w-20 object-cover rounded-lg border border-emerald-300 cursor-pointer" />
-      <button type="button" onclick="removeScoreboardScreenshot(${idx})" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-xs font-bold flex items-center justify-center shadow">&times;</button>
-    </div>
-  `).join("");
-}
-
-window.removeScoreboardScreenshot = function(idx) {
-  scoreboardScreenshots.splice(idx, 1);
-  renderScoreboardPreviews();
-};
-
-function renderPerPlayerUploadSlots() {
-  const container = document.getElementById("perPlayerUploadSlots");
-  if (!container) return;
-  while (playerBoardScreenshots.length < modalPlayerCount) playerBoardScreenshots.push([]);
-
-  container.innerHTML = Array.from({ length: modalPlayerCount }, (_, pIdx) => {
-    const shots = playerBoardScreenshots[pIdx] || [];
-    const nameInput = document.querySelector(`#playerCard_${pIdx} .p-name`);
-    const pLabel = nameInput?.value.trim() || `Player ${pIdx + 1}`;
-    return `
-      <div class="bg-white/90 border border-emerald-200 rounded-lg p-2.5 space-y-1.5">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-slate-700">${escapeHtml(pLabel)} Boards</span>
-          <span class="text-[11px] text-emerald-700 font-semibold">${shots.length} attached</span>
-        </div>
-        <input type="file" accept="image/*" multiple onchange="handlePlayerBoardUpload(event, ${pIdx})"
-          class="block w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-bold file:bg-emerald-700 file:text-white" />
-        ${shots.length ? `
-          <div class="flex gap-2 overflow-x-auto pt-1">
-            ${shots.map((src, sIdx) => `
-              <div class="relative shrink-0">
-                <img src="${src}" onclick="openLightbox('${src}')" class="h-12 w-16 object-cover rounded border border-slate-300 cursor-pointer" />
-                <button type="button" onclick="removePlayerBoardScreenshot(${pIdx}, ${sIdx})" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">&times;</button>
-              </div>
-            `).join("")}
-          </div>
-        ` : ""}
-      </div>
-    `;
-  }).join("");
-}
-
-window.handlePlayerBoardUpload = async function(event, pIdx) {
-  const files = Array.from(event.target.files || []);
-  if (!playerBoardScreenshots[pIdx]) playerBoardScreenshots[pIdx] = [];
-  for (const f of files) {
-    try {
-      const dataUrl = await compressImageFile(f);
-      playerBoardScreenshots[pIdx].push(dataUrl);
-    } catch {}
-  }
-  event.target.value = "";
-  renderPerPlayerUploadSlots();
-};
-
-window.removePlayerBoardScreenshot = function(pIdx, sIdx) {
-  if (playerBoardScreenshots[pIdx]) {
-    playerBoardScreenshots[pIdx].splice(sIdx, 1);
-    renderPerPlayerUploadSlots();
-  }
-};
-
-function buildBonusRowHtml(bonus = { name: "", points: 0 }) {
-  const norm = normalizeBonusEntry(bonus);
-  return `
-    <div class="bonus-row grid grid-cols-12 gap-1.5 items-center bg-slate-50 p-2 rounded-lg border border-slate-200">
-      <div class="col-span-8 relative catalog-ac-wrap">
-        <input type="text" value="${escapeHtml(norm.name)}" placeholder="Bonus card name..."
-          onfocus="filterCatalogDropdown(this, 'bonus')"
-          oninput="filterCatalogDropdown(this, 'bonus')"
-          onblur="hideCatalogDropdownDelayed(this)"
-          class="bonus-name w-full border border-slate-300 rounded-md px-2 py-1 text-xs font-semibold bg-white" />
-        <div class="catalog-ac-menu hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-44 overflow-y-auto z-40"></div>
-      </div>
-      <div class="col-span-3">
-        <input type="number" value="${Number(norm.points || 0)}" placeholder="Pts"
-          oninput="syncPlayerBonusTotal(this)"
-          class="bonus-pts w-full border border-slate-300 rounded-md px-2 py-1 text-xs font-mono text-center bg-white" />
-      </div>
-      <div class="col-span-1 text-right">
-        <button type="button" onclick="removeBonusRow(this)" class="text-rose-500 hover:text-rose-700 font-bold text-sm px-1">&times;</button>
-      </div>
-    </div>
-  `;
-}
-
-window.setPlayerBonusCount = function(pIdx, count) {
-  const container = document.getElementById(`bonusRows_${pIdx}`);
-  if (!container) return;
-  const target = Math.max(0, Math.min(15, Number(count) || 0));
-  while (container.children.length < target) {
-    container.insertAdjacentHTML("beforeend", buildBonusRowHtml());
-  }
-  while (container.children.length > target) {
-    container.lastElementChild.remove();
-  }
-  syncPlayerBonusTotalFromContainer(pIdx);
-};
-
-window.addPlayerBonusRow = function(pIdx) {
-  const container = document.getElementById(`bonusRows_${pIdx}`);
-  if (!container || container.children.length >= 15) return;
-  container.insertAdjacentHTML("beforeend", buildBonusRowHtml());
-  const sel = document.getElementById(`bonusCountSelect_${pIdx}`);
-  if (sel) sel.value = String(container.children.length);
-};
-
-window.removeBonusRow = function(btn) {
-  const row = btn.closest(".bonus-row");
-  const container = row?.parentElement;
-  if (!row || !container) return;
-  const pIdx = container.id.replace("bonusRows_", "");
-  row.remove();
-  const sel = document.getElementById(`bonusCountSelect_${pIdx}`);
-  if (sel) sel.value = String(container.children.length);
-  syncPlayerBonusTotalFromContainer(pIdx);
-};
-
-window.syncPlayerBonusTotal = function(inputEl) {
-  const card = inputEl.closest("[id^='playerCard_']");
-  if (!card) return;
-  const pIdx = card.id.replace("playerCard_", "");
-  syncPlayerBonusTotalFromContainer(pIdx);
-};
-
-function syncPlayerBonusTotalFromContainer(pIdx) {
-  const container = document.getElementById(`bonusRows_${pIdx}`);
-  const card = document.getElementById(`playerCard_${pIdx}`);
-  if (!container || !card) return;
-  const rows = Array.from(container.querySelectorAll(".bonus-row"));
-  if (rows.length > 0) {
-    const sum = rows.reduce((acc, r) => acc + (Number(r.querySelector(".bonus-pts")?.value || 0) || 0), 0);
-    const bonusCatInput = card.querySelector(".p-score-bonus");
-    if (bonusCatInput) bonusCatInput.value = sum;
-  }
-  recalcPlayerCardTotal(pIdx);
-}
-
-function buildBirdRowHtml(bird = { name: "", habitat: "Forest", cachedCount: 0, cachedFood: "", tucks: 0, eggs: 0 }) {
-  const hab = bird.habitat || "Forest";
-  return `
-    <div class="b-row bg-slate-50 p-2.5 rounded-lg border border-slate-200 space-y-2">
-      <div class="grid grid-cols-12 gap-2 items-center">
-        <div class="col-span-7 relative catalog-ac-wrap">
-          <label class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Bird Name</label>
-          <input type="text" value="${escapeHtml(bird.name || "")}" placeholder="Type bird name..."
-            onfocus="filterCatalogDropdown(this, 'bird')"
-            oninput="filterCatalogDropdown(this, 'bird'); handleBirdNameInput(this)"
-            onblur="hideCatalogDropdownDelayed(this)"
-            class="b-name w-full border border-slate-300 rounded-md px-2 py-1 text-xs font-semibold bg-white" />
-          <div class="catalog-ac-menu hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-48 overflow-y-auto z-40"></div>
-        </div>
-        <div class="col-span-4">
-          <label class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Habitat</label>
-          <select class="b-habitat w-full border border-slate-300 rounded-md px-1.5 py-1 text-xs font-semibold bg-white">
-            <option value="Forest" ${hab === "Forest" ? "selected" : ""}>Forest</option>
-            <option value="Grassland" ${hab === "Grassland" ? "selected" : ""}>Grassland</option>
-            <option value="Wetland" ${hab === "Wetland" ? "selected" : ""}>Wetland</option>
-          </select>
-        </div>
-        <div class="col-span-1 text-right pt-3">
-          <button type="button" onclick="this.closest('.b-row').remove()" class="text-rose-500 hover:text-rose-700 font-bold text-base">&times;</button>
-        </div>
-      </div>
-      <div class="grid grid-cols-12 gap-1.5 items-center">
-        <div class="col-span-6">
-          <label class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Cached Food Detail</label>
-          <input type="text" value="${escapeHtml(bird.cachedFood || "")}" placeholder="e.g. 2 Seed, 1 Fish"
-            class="b-cached-food w-full border border-slate-300 rounded-md px-2 py-1 text-xs bg-white" />
-        </div>
-        <div class="col-span-2">
-          <label class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5 text-center">Cache #</label>
-          <input type="number" min="0" value="${Number(bird.cachedCount || 0)}"
-            class="b-cached-count w-full border border-slate-300 rounded-md px-1 py-1 text-xs font-mono text-center bg-white" />
-        </div>
-        <div class="col-span-2">
-          <label class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5 text-center">Tucks</label>
-          <input type="number" min="0" value="${Number(bird.tucks || 0)}"
-            class="b-tucks w-full border border-slate-300 rounded-md px-1 py-1 text-xs font-mono text-center bg-white" />
-        </div>
-        <div class="col-span-2">
-          <label class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5 text-center">Eggs</label>
-          <input type="number" min="0" value="${Number(bird.eggs || 0)}"
-            class="b-eggs w-full border border-slate-300 rounded-md px-1 py-1 text-xs font-mono text-center bg-white" />
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-window.addBirdRowToPlayer = function(pIdx) {
-  const container = document.getElementById(`birdRows_${pIdx}`);
-  if (container) container.insertAdjacentHTML("beforeend", buildBirdRowHtml());
-};
-
-function buildPlayerCardHtml(pIdx, data = null) {
-  const p = data || {
-    name: pIdx === 0 ? "You" : `Player ${pIdx + 1}`,
-    scores: { birds: 0, bonus: 0, goals: 0, eggs: 0, cached: 0, tucks: 0, nectar: 0 },
-    totalScore: 0,
-    bonusCards: [],
-    birds: []
-  };
-  const s = p.scores || { birds: 0, bonus: 0, goals: 0, eggs: 0, cached: 0, tucks: 0, nectar: 0 };
-  const bonuses = Array.isArray(p.bonusCards) ? p.bonusCards.map(normalizeBonusEntry) : [];
-  const birds = Array.isArray(p.birds) ? p.birds : [];
-  const bonusCountOptions = Array.from({ length: 16 }, (_, n) =>
-    `<option value="${n}" ${bonuses.length === n ? "selected" : ""}>${n}</option>`
-  ).join("");
-
-  return `
-    <div id="playerCard_${pIdx}" class="border border-slate-200 rounded-xl p-3.5 bg-white space-y-3 shadow-2xs">
-      <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
-        <div class="flex-1">
-          <label class="block text-[10px] font-bold uppercase text-slate-400">Player ${pIdx + 1} Name / IGN</label>
-          <input type="text" value="${escapeHtml(p.name || `Player ${pIdx + 1}`)}" oninput="renderPerPlayerUploadSlots()"
-            class="p-name w-full border border-slate-300 rounded-lg px-2.5 py-1 text-sm font-bold text-slate-800 mt-0.5" />
-        </div>
-        <div class="text-right">
-          <span class="block text-[10px] font-bold uppercase text-slate-400">Total</span>
-          <span id="playerTotalBadge_${pIdx}" class="text-xl font-extrabold font-mono text-emerald-900">${Number(p.totalScore || 0)}</span>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
-        ${[
-          ["birds", "Birds"],
-          ["bonus", "Bonus"],
-          ["goals", "Goals"],
-          ["eggs", "Eggs"],
-          ["cached", "Cached"],
-          ["tucks", "Tucks"],
-          ["nectar", "Nectar"]
-        ].map(([key, lbl]) => `
-          <div>
-            <label class="block text-[10px] font-bold uppercase text-slate-500 text-center">${lbl}</label>
-            <input type="number" value="${Number(s[key] || 0)}" oninput="recalcPlayerCardTotal(${pIdx})"
-              class="p-score-${key} w-full border border-slate-300 rounded-lg px-1 py-1 text-xs font-mono text-center mt-0.5" />
-          </div>
-        `).join("")}
-      </div>
-
-      <!-- Structured Bonus Cards Section -->
-      <div class="space-y-1.5 pt-1 border-t border-slate-100">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <label class="text-[11px] font-bold uppercase text-slate-600">Bonus Cards</label>
-            <select id="bonusCountSelect_${pIdx}" onchange="setPlayerBonusCount(${pIdx}, this.value)"
-              class="border border-slate-300 rounded-md px-1.5 py-0.5 text-xs font-bold bg-slate-50">
-              ${bonusCountOptions}
-            </select>
-          </div>
-          <button type="button" onclick="addPlayerBonusRow(${pIdx})" class="text-xs font-bold text-emerald-800 hover:underline">
-            + Add Bonus
-          </button>
-        </div>
-        <div id="bonusRows_${pIdx}" class="space-y-1.5">
-          ${bonuses.map(b => buildBonusRowHtml(b)).join("")}
-        </div>
-      </div>
-
-      <!-- Birds Played Section -->
-      <div class="space-y-1.5 pt-1 border-t border-slate-100">
-        <div class="flex items-center justify-between">
-          <label class="text-[11px] font-bold uppercase text-slate-600">Birds Played</label>
-          <button type="button" onclick="addBirdRowToPlayer(${pIdx})" class="text-xs font-bold text-emerald-800 hover:underline">
-            + Add Bird
-          </button>
-        </div>
-        <div id="birdRows_${pIdx}" class="space-y-2">
-          ${birds.map(b => buildBirdRowHtml(b)).join("")}
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-window.recalcPlayerCardTotal = function(pIdx) {
-  const card = document.getElementById(`playerCard_${pIdx}`);
-  if (!card) return;
-  const keys = ["birds", "bonus", "goals", "eggs", "cached", "tucks", "nectar"];
-  const total = keys.reduce((sum, k) => sum + (Number(card.querySelector(`.p-score-${k}`)?.value || 0) || 0), 0);
-  const badge = document.getElementById(`playerTotalBadge_${pIdx}`);
-  if (badge) badge.textContent = total;
-};
-
-function readCurrentModalPlayersState() {
-  const cards = Array.from(document.querySelectorAll("[id^='playerCard_']"));
-  return cards.map((card, idx) => {
-    const keys = ["birds", "bonus", "goals", "eggs", "cached", "tucks", "nectar"];
-    const scores = {};
-    let totalScore = 0;
-    keys.forEach(k => {
-      const val = Number(card.querySelector(`.p-score-${k}`)?.value || 0) || 0;
-      scores[k] = val;
-      totalScore += val;
-    });
-
-    const bonusCards = Array.from(card.querySelectorAll(".bonus-row"))
-      .map(r => ({
-        name: String(r.querySelector(".bonus-name")?.value || "").trim(),
-        points: Number(r.querySelector(".bonus-pts")?.value || 0) || 0
-      }))
-      .filter(b => b.name.length > 0);
-
-    const birds = Array.from(card.querySelectorAll(".b-row"))
-      .map(r => ({
-        name: resolveCanonicalBirdName(r.querySelector(".b-name")?.value || ""),
-        habitat: r.querySelector(".b-habitat")?.value || "Forest",
-        cachedFood: String(r.querySelector(".b-cached-food")?.value || "").trim(),
-        cachedCount: Number(r.querySelector(".b-cached-count")?.value || 0) || 0,
-        tucks: Number(r.querySelector(".b-tucks")?.value || 0) || 0,
-        eggs: Number(r.querySelector(".b-eggs")?.value || 0) || 0
-      }))
-      .filter(b => b.name.length > 0);
-
-    return {
-      name: String(card.querySelector(".p-name")?.value || "").trim() || `Player ${idx + 1}`,
-      scores,
-      totalScore,
-      bonusCards,
-      birds
-    };
-  });
-}
-
-window.setModalPlayerCount = function(count, prefillPlayers = null) {
-  const existing = prefillPlayers || readCurrentModalPlayersState();
-  modalPlayerCount = Math.max(1, Math.min(5, Number(count) || 2));
-
-  document.getElementById("playerCountLabel").textContent = `${modalPlayerCount} ${modalPlayerCount === 1 ? "Player" : "Players"}`;
-  document.querySelectorAll(".p-count-btn").forEach(btn => {
-    const active = Number(btn.dataset.count) === modalPlayerCount;
-    btn.className = active
-      ? "p-count-btn py-1.5 rounded-lg text-xs font-bold border transition bg-[#1e3a2f] text-white border-[#1e3a2f]"
-      : "p-count-btn py-1.5 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300";
-  });
-
-  const container = document.getElementById("playerCardsContainer");
-  container.innerHTML = Array.from({ length: modalPlayerCount }, (_, idx) =>
-    buildPlayerCardHtml(idx, existing[idx] || null)
-  ).join("");
-
-  renderPerPlayerUploadSlots();
-};
-
-window.openMatchModal = function(matchId = null) {
-  editingMatchId = matchId;
-  const modal = document.getElementById("matchModal");
-  const statusEl = document.getElementById("aiParseStatus");
-  statusEl.classList.add("hidden");
-  statusEl.textContent = "";
-
-  if (matchId) {
-    const m = matchesCache.find(item => String(item.id) === String(matchId));
-    if (!m) return;
-    document.getElementById("matchModalTitle").textContent = "Edit Wingspan Match";
-    document.getElementById("mDate").value = m.date || new Date().toISOString().slice(0, 10);
-    document.getElementById("mNotes").value = m.notes || "";
-    selectedExpansions = Array.isArray(m.expansions) ? [...m.expansions] : [];
-    scoreboardScreenshots = Array.isArray(m.scoreboardScreenshots)
-      ? [...m.scoreboardScreenshots]
-      : (Array.isArray(m.screenshots) ? [...m.screenshots] : []);
-    playerBoardScreenshots = m.players.map(p => Array.isArray(p.boardScreenshots) ? [...p.boardScreenshots] : []);
-    renderScoreboardPreviews();
-    renderExpansionSelector();
-    setModalPlayerCount(m.players.length, m.players);
-  } else {
-    document.getElementById("matchModalTitle").textContent = "Log Wingspan Match";
-    document.getElementById("mDate").value = new Date().toISOString().slice(0, 10);
-    document.getElementById("mNotes").value = "";
-    selectedExpansions = [];
-    scoreboardScreenshots = [];
-    playerBoardScreenshots = [[], []];
-    renderScoreboardPreviews();
-    renderExpansionSelector();
-    setModalPlayerCount(2, []);
-  }
-
-  refreshApiKeyIndicators();
-  modal.classList.remove("hidden");
-};
-
-window.closeMatchModal = function() {
-  document.getElementById("matchModal").classList.add("hidden");
-};
-
-window.autoFillFromScreenshots = async function() {
-  const apiKey = localStorage.getItem("wingspan_gemini_api_key") || "";
-  if (!apiKey) {
-    await showMessageDialog(
-      "Please add your free Google AI Studio API key in App Settings (gear icon) first, or enter your match scores manually.",
-      "API Key Needed"
-    );
-    return;
-  }
-
-  const allImages = [...scoreboardScreenshots, ...playerBoardScreenshots.flat()];
-  if (allImages.length === 0) {
-    await showMessageDialog("Attach at least one scoreboard or player board screenshot first.", "No Screenshots Attached");
-    return;
-  }
-
-  const btn = document.getElementById("aiParseBtn");
-  const statusEl = document.getElementById("aiParseStatus");
-  btn.disabled = true;
-  statusEl.classList.remove("hidden");
-  statusEl.textContent = "Analyzing screenshots with Gemini AI...";
-
-  try {
-    const parts = [
-      {
-        text: `Extract Wingspan match data from these screenshots as strict JSON with no markdown fences.
-Return:
-{
-  "players": [
-    {
-      "name": "Player Name",
-      "scores": { "birds": 0, "bonus": 0, "goals": 0, "eggs": 0, "cached": 0, "tucks": 0, "nectar": 0 },
-      "bonusCards": [{ "name": "Bonus Card Name", "points": 0 }],
-      "birds": [{ "name": "Bird Name", "habitat": "Forest|Grassland|Wetland", "cachedCount": 0, "cachedFood": "", "tucks": 0, "eggs": 0 }]
-    }
-  ]
-}
-Use exact English Wingspan bird and bonus card names.`
-      }
-    ];
-
-    allImages.forEach(dataUrl => {
-      const base64 = dataUrl.split(",")[1];
-      if (base64) {
-        parts.push({ inlineData: { mimeType: "image/jpeg", data: base64 } });
-      }
-    });
-
-    const resp = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts }] })
-      }
-    );
-
-    if (!resp.ok) {
-      throw new Error(`Gemini API returned HTTP ${resp.status}`);
-    }
-
-    const result = await resp.json();
-    const rawText = result.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    const cleanedJson = rawText.replace(/```json|```/gi, "").trim();
-    const parsed = JSON.parse(cleanedJson);
-
-    if (!Array.isArray(parsed.players) || parsed.players.length === 0) {
-      throw new Error("Could not detect player scorecards from the images.");
-    }
-
-    const mappedPlayers = parsed.players.slice(0, 5).map((p, idx) => {
-      const s = p.scores || {};
-      const birds = Array.isArray(p.birds)
-        ? p.birds.map(b => ({
-            name: resolveCanonicalBirdName(b.name || ""),
-            habitat: b.habitat || "Forest",
-            cachedCount: Number(b.cachedCount || 0) || 0,
-            cachedFood: String(b.cachedFood || ""),
-            tucks: Number(b.tucks || 0) || 0,
-            eggs: Number(b.eggs || 0) || 0
-          }))
-        : [];
-      const bonusCards = Array.isArray(p.bonusCards) ? p.bonusCards.map(normalizeBonusEntry) : [];
-      const totalScore = ["birds", "bonus", "goals", "eggs", "cached", "tucks", "nectar"].reduce(
-        (acc, k) => acc + (Number(s[k] || 0) || 0),
-        0
-      );
-      return {
-        name: String(p.name || `Player ${idx + 1}`).trim(),
-        scores: {
-          birds: Number(s.birds || 0) || 0,
-          bonus: Number(s.bonus || 0) || 0,
-          goals: Number(s.goals || 0) || 0,
-          eggs: Number(s.eggs || 0) || 0,
-          cached: Number(s.cached || 0) || 0,
-          tucks: Number(s.tucks || 0) || 0,
-          nectar: Number(s.nectar || 0) || 0
-        },
-        totalScore,
-        bonusCards,
-        birds
-      };
-    });
-
-    setModalPlayerCount(mappedPlayers.length, mappedPlayers);
-    autoDetectExpansionsFromPlayers(mappedPlayers);
-    statusEl.textContent = `Auto-filled ${mappedPlayers.length} player(s)! Review details below before saving.`;
-  } catch (err) {
-    statusEl.textContent = `AI parse failed: ${err.message}`;
-  } finally {
-    btn.disabled = false;
-  }
-};
-
-window.saveMatchFromModal = async function() {
-  const saveBtn = document.getElementById("saveMatchBtn");
-  saveBtn.disabled = true;
-
-  try {
-    const playersState = readCurrentModalPlayersState();
-    const dateVal = document.getElementById("mDate").value || new Date().toISOString().slice(0, 10);
-    const notesVal = document.getElementById("mNotes").value.trim();
-
-    let safeScoreboard = [...scoreboardScreenshots];
-    let safeBoards = playersState.map((_, idx) => [...(playerBoardScreenshots[idx] || [])]);
-
-    const buildRecord = () => ({
-      id: editingMatchId || String(Date.now()),
-      date: dateVal,
-      notes: notesVal,
-      expansions: [...selectedExpansions],
-      scoreboardScreenshots: safeScoreboard,
-      players: playersState.map((p, idx) => ({
-        ...p,
-        boardScreenshots: safeBoards[idx] || []
-      }))
-    });
-
-    let matchRecord = buildRecord();
-
-    // Ensure total serialized document size stays safely under Firestore's 1 MiB (1,048,576 byte) limit
-    while (new Blob([JSON.stringify(matchRecord)]).size > 900000) {
-      let trimmed = false;
-      for (let i = safeBoards.length - 1; i >= 0; i--) {
-        if (safeBoards[i].length > 0) {
-          safeBoards[i].pop();
-          trimmed = true;
-          break;
-        }
-      }
-      if (!trimmed && safeScoreboard.length > 0) {
-        safeScoreboard.pop();
-        trimmed = true;
-      }
-      if (!trimmed) break;
-      matchRecord = buildRecord();
-    }
-
-    if (currentUser && dbCloud) {
-      await setDoc(doc(dbCloud, "users", currentUser.uid, "matches", String(matchRecord.id)), matchRecord);
-    } else {
-      await saveLocalMatch(matchRecord);
-      await loadMatchesFromActiveSource();
-    }
-
-    closeMatchModal();
-  } catch (err) {
-    await showMessageDialog(`Error saving match: ${err.message}`, "Save Error");
-  } finally {
-    saveBtn.disabled = false;
-  }
-};
-
-window.deleteMatchRecord = async function(id) {
-  const confirmed = await showConfirmDialog("Delete this match permanently?", "Delete Match", "Delete", true);
-  if (!confirmed) return;
-
-  try {
-    if (currentUser && dbCloud) {
-      await deleteDoc(doc(dbCloud, "users", currentUser.uid, "matches", String(id)));
-    } else {
-      await deleteLocalMatch(id);
-      await loadMatchesFromActiveSource();
-    }
-  } catch (err) {
-    await showMessageDialog(`Delete failed: ${err.message}`, "Error");
-  }
-};
-
-window.openLightbox = function(src) {
-  document.getElementById("lightboxImg").src = src;
-  document.getElementById("lightboxModal").classList.remove("hidden");
-};
-
-function renderMatchesList() {
-  const badge = document.getElementById("homeMatchCountBadge");
-  if (badge) badge.textContent = `${matchesCache.length} Logged`;
-
-  const container = document.getElementById("matchesListContainer");
-  if (!container) return;
-
-  if (matchesCache.length === 0) {
-    container.innerHTML = `
-      <div class="lg:col-span-2 bg-white rounded-2xl p-8 text-center border border-slate-200/80 space-y-2">
-        <div class="text-3xl">🦉</div>
-        <h3 class="font-bold text-slate-800 text-base">No Matches Logged Yet</h3>
-        <p class="text-xs text-slate-500 max-w-sm mx-auto">Tap <strong>+ Log Match</strong> above to record scorecards, birds played, bonus cards, or parse screenshots with AI.</p>
-      </div>
-    `;
-    return;
-  }
-
-  container.innerHTML = matchesCache.map(m => {
-    const topScore = Math.max(...m.players.map(p => p.totalScore || 0));
-    const allShots = [
-      ...(Array.isArray(m.scoreboardScreenshots) ? m.scoreboardScreenshots : (Array.isArray(m.screenshots) ? m.screenshots : [])),
-      ...m.players.flatMap(p => Array.isArray(p.boardScreenshots) ? p.boardScreenshots : [])
-    ];
-
-    return `
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-        <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
-          <div>
-            <div class="text-xs font-bold uppercase tracking-wider text-[#81523f]">${escapeHtml(m.date || "Undated")}</div>
-            ${m.notes ? `<p class="text-xs text-slate-600 mt-0.5">${escapeHtml(m.notes)}</p>` : ""}
-            ${renderExpansionBadgesInline(m.expansions)}
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="openMatchModal('${escapeHtml(m.id)}')" class="text-xs font-bold text-[#3b5769] bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg">Edit</button>
-            <button type="button" onclick="deleteMatchRecord('${escapeHtml(m.id)}')" class="text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg">Delete</button>
-          </div>
-        </div>
-
-        <div class="space-y-3">
-          ${m.players.map(p => {
-            const isWinner = (p.totalScore || 0) === topScore && topScore > 0;
-            const s = p.scores || {};
-            return `
-              <div class="rounded-xl p-3 border ${isWinner ? "bg-emerald-50/40 border-emerald-200" : "bg-slate-50/60 border-slate-200/80"} space-y-2">
-                <div class="flex items-center justify-between">
-                  <div class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
-                    <span>${escapeHtml(p.name)}</span>
-                    ${isWinner ? `<span class="text-[10px] font-extrabold uppercase bg-emerald-800 text-white px-2 py-0.5 rounded-full">Winner</span>` : ""}
-                  </div>
-                  <span class="font-mono font-extrabold text-base text-[#3b5769]">${Number(p.totalScore || 0)} pts</span>
-                </div>
-
-                <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-mono bg-white rounded-lg p-1.5 border border-slate-200/70">
-                  <div><span class="block text-slate-400 font-sans">Bird</span><strong>${s.birds || 0}</strong></div>
-                  <div><span class="block text-slate-400 font-sans">Bon</span><strong>${s.bonus || 0}</strong></div>
-                  <div><span class="block text-slate-400 font-sans">Goal</span><strong>${s.goals || 0}</strong></div>
-                  <div><span class="block text-slate-400 font-sans">Egg</span><strong>${s.eggs || 0}</strong></div>
-                  <div><span class="block text-slate-400 font-sans">Cach</span><strong>${s.cached || 0}</strong></div>
-                  <div><span class="block text-slate-400 font-sans">Tuck</span><strong>${s.tucks || 0}</strong></div>
-                  <div><span class="block text-slate-400 font-sans">Nect</span><strong>${s.nectar || 0}</strong></div>
-                </div>
-
-                ${p.bonusCards && p.bonusCards.length ? `
-                  <div class="text-[11px] text-slate-600">
-                    <strong class="text-slate-700">Bonus Cards:</strong> ${escapeHtml(p.bonusCards.map(formatBonusDisplay).filter(Boolean).join(", "))}
-                  </div>
-                ` : ""}
-
-                ${renderPlayerBirdsBiomeGrid(p.birds)}
-              </div>
-            `;
-          }).join("")}
-        </div>
-
-        ${allShots.length ? `
-          <div class="flex gap-2 overflow-x-auto pt-1">
-            ${allShots.map(src => `<img src="${src}" onclick="openLightbox('${src}')" class="h-14 w-20 object-cover rounded-lg border border-slate-200 cursor-pointer shrink-0" />`).join("")}
-          </div>
-        ` : ""}
-      </div>
-    `;
-  }).join("");
-}
-
-// ==================== 4. ANALYTICS & FILTERING ====================
-let analyticsFilters = {
-  playerCount: "all",
-  selectedPlayers: new Set(),
-  selectedOpponents: new Set()
-};
-
-window.setAnalyticsPlayerCount = function(count) {
-  analyticsFilters.playerCount = count;
-  document.querySelectorAll(".af-pcount-btn").forEach(btn => {
-    const active = String(btn.dataset.pcount) === String(count);
-    btn.className = active
-      ? "af-pcount-btn py-1.5 rounded-lg text-xs font-bold border transition bg-[#3b5769] text-[#f2f3d9] border-[#3b5769]"
-      : "af-pcount-btn py-1.5 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50";
-  });
-  renderAnalytics();
-};
-
-window.toggleAnalyticsPlayer = function(name) {
-  if (analyticsFilters.selectedPlayers.has(name)) analyticsFilters.selectedPlayers.delete(name);
-  else analyticsFilters.selectedPlayers.add(name);
-  renderAnalytics();
-};
-
-window.toggleAnalyticsOpponent = function(name) {
-  if (analyticsFilters.selectedOpponents.has(name)) analyticsFilters.selectedOpponents.delete(name);
-  else analyticsFilters.selectedOpponents.add(name);
-  renderAnalytics();
-};
-
-window.resetAnalyticsFilters = function() {
-  analyticsFilters.playerCount = "all";
-  analyticsFilters.selectedPlayers.clear();
-  analyticsFilters.selectedOpponents.clear();
-  setAnalyticsPlayerCount("all");
-};
-
-function renderAnalytics() {
-  const allNamesSet = new Set();
-  matchesCache.forEach(m => m.players.forEach(p => { if (p.name) allNamesSet.add(p.name.trim()); }));
-  const allNames = Array.from(allNamesSet).sort((a, b) => a.localeCompare(b));
-
-  const playerChipsEl = document.getElementById("analyticsPlayerChips");
-  const oppChipsEl = document.getElementById("analyticsOpponentChips");
-  if (playerChipsEl) {
-    playerChipsEl.innerHTML = allNames.map(n => {
-      const active = analyticsFilters.selectedPlayers.has(n);
-      return `<button type="button" onclick="toggleAnalyticsPlayer('${escapeHtml(n)}')" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${active ? "bg-[#3b5769] text-[#f2f3d9] border-[#3b5769]" : "bg-slate-50 text-slate-700 border-slate-300"}">${escapeHtml(n)}</button>`;
-    }).join("") || `<span class="text-xs text-slate-400">No players yet</span>`;
-  }
-  if (oppChipsEl) {
-    oppChipsEl.innerHTML = allNames.map(n => {
-      const active = analyticsFilters.selectedOpponents.has(n);
-      return `<button type="button" onclick="toggleAnalyticsOpponent('${escapeHtml(n)}')" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${active ? "bg-[#81523f] text-[#f2f3d9] border-[#81523f]" : "bg-slate-50 text-slate-700 border-slate-300"}">${escapeHtml(n)}</button>`;
-    }).join("") || `<span class="text-xs text-slate-400">No opponents yet</span>`;
-  }
-
-  document.getElementById("analyticsSelectedPlayersCount").textContent =
-    analyticsFilters.selectedPlayers.size ? `${analyticsFilters.selectedPlayers.size} selected` : "All players";
-  document.getElementById("analyticsSelectedOpponentsCount").textContent =
-    analyticsFilters.selectedOpponents.size ? `${analyticsFilters.selectedOpponents.size} selected` : "Any opponent";
-
-  const filteredMatches = matchesCache.filter(m => {
-    if (analyticsFilters.playerCount !== "all" && m.players.length !== Number(analyticsFilters.playerCount)) return false;
-    if (analyticsFilters.selectedOpponents.size > 0) {
-      const matchNames = new Set(m.players.map(p => p.name.trim()));
-      const hasOpp = Array.from(analyticsFilters.selectedOpponents).some(o => matchNames.has(o));
-      if (!hasOpp) return false;
-    }
-    return true;
-  });
-
-  const entries = [];
-  filteredMatches.forEach(m => {
-    const topScore = Math.max(...m.players.map(p => p.totalScore || 0));
-    m.players.forEach(p => {
-      if (analyticsFilters.selectedPlayers.size > 0 && !analyticsFilters.selectedPlayers.has(p.name.trim())) return;
-      entries.push({
-        ...p,
-        won: (p.totalScore || 0) === topScore && topScore > 0
-      });
-    });
-  });
-
-  const games = entries.length;
-  const wins = entries.filter(e => e.won).length;
-  const winRate = games ? Math.round((wins / games) * 100) : 0;
-  const avgScore = games ? (entries.reduce((s, e) => s + (e.totalScore || 0), 0) / games).toFixed(1) : "0.0";
-  const highScore = games ? Math.max(...entries.map(e => e.totalScore || 0)) : 0;
-
-  document.getElementById("analyticsKpiGrid").innerHTML = [
-    ["Entries", games],
-    ["Win Rate", `${winRate}%`],
-    ["Avg Score", avgScore],
-    ["High Score", highScore]
-  ].map(([lbl, val]) => `
-    <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
-      <div class="text-[10px] font-bold uppercase text-slate-400">${lbl}</div>
-      <div class="text-xl font-extrabold text-[#3b5769] font-mono mt-0.5">${val}</div>
-    </div>
-  `).join("");
-
-  const categories = [
-    ["birds", "Birds"],
-    ["bonus", "Bonus Cards"],
-    ["goals", "End-of-Round Goals"],
-    ["eggs", "Eggs"],
-    ["cached", "Cached Food"],
-    ["tucks", "Tucked Cards"],
-    ["nectar", "Nectar"]
-  ];
-
-  const catAvgs = categories.map(([key, label]) => {
-    const avg = games ? entries.reduce((s, e) => s + Number(e.scores?.[key] || 0), 0) / games : 0;
-    return { key, label, avg };
-  });
-  const maxCat = Math.max(1, ...catAvgs.map(c => c.avg));
-
-  document.getElementById("categoryBarsContainer").innerHTML = catAvgs.map(c => `
-    <div class="space-y-1">
-      <div class="flex justify-between text-xs font-semibold">
-        <span class="text-slate-700">${c.label}</span>
-        <span class="font-mono text-[#3b5769]">${c.avg.toFixed(1)} pts</span>
-      </div>
-      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-        <div class="h-full bg-[#3b5769] rounded-full" style="width: ${Math.round((c.avg / maxCat) * 100)}%"></div>
-      </div>
-    </div>
-  `).join("");
-
-  const birdStats = new Map();
-  entries.forEach(e => {
-    (e.birds || []).forEach(b => {
-      const key = b.name.trim();
-      if (!key) return;
-      if (!birdStats.has(key)) birdStats.set(key, { name: key, count: 0, cached: 0, tucks: 0, eggs: 0 });
-      const rec = birdStats.get(key);
-      rec.count += 1;
-      rec.cached += Number(b.cachedCount || 0);
-      rec.tucks += Number(b.tucks || 0);
-      rec.eggs += Number(b.eggs || 0);
-    });
-  });
-
-  const topBirds = Array.from(birdStats.values())
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 10);
-
-  document.getElementById("topBirdsTableBody").innerHTML = topBirds.length
-    ? topBirds.map(b => `
-      <tr>
-        <td class="py-1.5 font-semibold text-slate-800">${escapeHtml(b.name)}</td>
-        <td class="py-1.5 text-center font-mono">${b.count}</td>
-        <td class="py-1.5 text-center font-mono">${(b.cached / b.count).toFixed(1)}</td>
-        <td class="py-1.5 text-center font-mono">${(b.tucks / b.count).toFixed(1)}</td>
-        <td class="py-1.5 text-center font-mono">${(b.eggs / b.count).toFixed(1)}</td>
-      </tr>
-    `).join("")
-    : `<tr><td colspan="5" class="py-4 text-center text-slate-400">No birds logged for this filter.</td></tr>`;
-}
-
-// ==================== SETTINGS & NAVIGATION ====================
-function refreshApiKeyIndicators() {
-  const key = localStorage.getItem("wingspan_gemini_api_key") || "";
+// ==================== SETTINGS & GEMINI API KEY ====================
+function updateApiKeyIndicator() {
+  const key = localStorage.getItem("wingspan_gemini_api_key");
   const dot = document.getElementById("apiKeyDot");
   if (dot) dot.className = key ? "w-2 h-2 rounded-full bg-emerald-400" : "w-2 h-2 rounded-full bg-amber-400";
   const banner = document.getElementById("aiKeyHeadsUpBanner");
@@ -3000,95 +1650,1663 @@ window.closeSettingsModal = function() {
   document.getElementById("settingsModal").classList.add("hidden");
 };
 
-window.saveGeminiApiKey = function() {
+window.saveGeminiApiKey = async function() {
   const val = document.getElementById("geminiApiKeyInput").value.trim();
-  if (val) localStorage.setItem("wingspan_gemini_api_key", val);
-  else localStorage.removeItem("wingspan_gemini_api_key");
-  refreshApiKeyIndicators();
+  if (val) {
+    localStorage.setItem("wingspan_gemini_api_key", val);
+  } else {
+    localStorage.removeItem("wingspan_gemini_api_key");
+  }
+  updateApiKeyIndicator();
   closeSettingsModal();
+  await showMessageDialog(val ? "Gemini API key saved locally in your browser." : "Gemini API key cleared.", "Settings Saved");
 };
 
 window.clearGeminiApiKey = function() {
-  localStorage.removeItem("wingspan_gemini_api_key");
   document.getElementById("geminiApiKeyInput").value = "";
-  refreshApiKeyIndicators();
-  closeSettingsModal();
+  localStorage.removeItem("wingspan_gemini_api_key");
+  updateApiKeyIndicator();
 };
 
+// ==================== NAVIGATION ====================
 window.switchTab = function(tabName) {
   ["home", "time", "timer", "matches", "analytics"].forEach(t => {
-    const el = document.getElementById(`tab-${t}`);
-    if (el) el.classList.toggle("hidden", t !== tabName);
+    document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tabName);
     const navBtn = document.getElementById(`nav-${t}`);
     if (navBtn) navBtn.classList.toggle("active", t === tabName);
   });
+  if (tabName === "analytics") renderAnalytics();
 };
 
-// ==================== STARTUP & AUTH LISTENER ====================
-if (auth) {
-  onAuthStateChanged(auth, user => {
-    currentUser = user;
-    const badge = document.getElementById("storageStatusBadge");
-    const authLabel = document.getElementById("authBtnLabel");
-    const settingsText = document.getElementById("settingsAccountText");
-    const settingsBtn = document.getElementById("settingsAuthBtn");
-    const syncLocalBtn = document.getElementById("syncLocalToCloudBtn");
-    const repoSub = document.getElementById("repoSubtitle");
+// ==================== TAB 1: WINGSPAN TIME & CONVERTER ====================
+const WINGSPAN_SCHEDULE = [
+  {
+    bird: "Albatross",
+    hours: [18, 19, 20],
+    icon: `<svg class="w-6 h-6 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 13c4-5 8-5 10-1 2-4 6-4 10 1"/><path d="M12 12v4l-1.5 1.5M12 16l1.5 1.5"/></svg>`
+  },
+  {
+    bird: "Buzzard",
+    hours: [21, 22, 23],
+    icon: `<svg class="w-6 h-6 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10c3-3 6-3 9 0 3-3 6-3 9 0l-2 4c-3-1-5 0-7 2-2-2-4-3-7-2l-2-4z"/><path d="M10 16l2 4 2-4"/></svg>`
+  },
+  {
+    bird: "Crow",
+    hours: [0, 1, 2],
+    icon: `<svg class="w-6 h-6 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 7a2.5 2.5 0 0 0-4.5 1.5L6 15l-2 3 4-1 5.5-4.5A2.5 2.5 0 0 0 16 7z"/><path d="M18.5 6.5L21 7.5l-2.5 1"/><path d="M11 14v5M14 13v6"/></svg>`
+  },
+  {
+    bird: "Duck",
+    hours: [3, 4, 5],
+    icon: `<svg class="w-6 h-6 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 7a2 2 0 1 0-3.5 1.3C10.5 10 8 10.5 5 10.5c-.5 3 1.5 5.5 5.5 5.5h5c3 0 4.5-2 4-4.5-.5-2-2.5-2.5-4.5-4.5z"/><path d="M17 7l3 .5-2.5 1"/><path d="M3 19c2 .8 4 .8 6 0s4-.8 6 0 4 .8 6 0"/></svg>`
+  },
+  {
+    bird: "Eagle",
+    hours: [6, 7, 8],
+    icon: `<svg class="w-6 h-6 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 19c0-5 2-11 7-11 2.5 0 4 1.5 4 3.5h2.5c0 2-1.5 3-3.5 3 0 2-1 3.5-2.5 4.5"/><circle cx="13.5" cy="10.5" r="0.75" fill="currentColor" stroke="none"/></svg>`
+  },
+  {
+    bird: "Finch",
+    hours: [9, 10, 11],
+    icon: `<svg class="w-6 h-6 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 8a2.5 2.5 0 0 0-4.5 1L6 13l-2 2 3.5-.5c1.5 1 3.5 1 5-.5 1.5-1.5 2-3.5 3-6z"/><path d="M17.5 7.5L20 8.5l-2.5 1"/><path d="M10.5 15v4M13 14.5V19"/></svg>`
+  },
+  {
+    bird: "Goose",
+    hours: [12, 13, 14],
+    icon: `<svg class="w-6 h-6 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 5.5a1.5 1.5 0 0 0-2.5 1.2c0 2.5 1 4.3-1 5.3-3 1.5-6.5.5-8.5-.5-.5 2.5 1.5 5 5.5 5h4c2.5 0 4-1.5 3.5-4-.5-2-1-4-1-7z"/><path d="M17.5 5.5L20 6l-2.5 1"/><path d="M10 16.5V20M13 16.5V20"/></svg>`
+  },
+  {
+    bird: "Heron",
+    hours: [15, 16, 17],
+    icon: `<svg class="w-6 h-6 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5c-1.5 0-2 1.5-1.5 3.5.5 2-1.5 3-4.5 3.5-2 .3-3.5 1.5-4 3 2.5.8 5.5.5 7.5-1 1.5-1.2 2-3 1.5-5.5C13.7 7 14 5 15 5z"/><path d="M15 5l6 1-6 .8"/><path d="M9.5 15.5V21M12 14.5V21"/></svg>`
+  }
+];
 
-    if (unsubscribeCloud) {
-      unsubscribeCloud();
-      unsubscribeCloud = null;
+function getWingspanFromUtcHour(utcHour, minute = 0) {
+  const entry = WINGSPAN_SCHEDULE.find(item => item.hours.includes(utcHour));
+  const slot = entry.hours.indexOf(utcHour) + 1;
+  const minStr = String(minute).padStart(2, "0");
+  return { bird: entry.bird, slot, icon: entry.icon, label: `${entry.bird} ${slot} (:${minStr})` };
+}
+
+function formatHourAmPm(hour24) {
+  const h = ((hour24 % 24) + 24) % 24;
+  const suffix = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:00 ${suffix}`;
+}
+
+function formatHourRange(hour24) {
+  const startH = ((hour24 % 24) + 24) % 24;
+  const endH = (startH + 1) % 24;
+  const startSuffix = startH >= 12 ? "PM" : "AM";
+  const endSuffix = endH >= 12 ? "PM" : "AM";
+  const s12 = startH % 12 === 0 ? 12 : startH % 12;
+  const e12 = endH % 12 === 0 ? 12 : endH % 12;
+  if (startSuffix === endSuffix) {
+    return `${s12}–${e12} ${endSuffix}`;
+  }
+  return `${s12}${startSuffix}–${e12}${endSuffix}`;
+}
+
+function updateLiveWingspanClock() {
+  const now = new Date();
+  const ws = getWingspanFromUtcHour(now.getUTCHours(), now.getUTCMinutes());
+  document.getElementById("liveWingspanTime").textContent = ws.label;
+  document.getElementById("liveBirdIcon").innerHTML = ws.icon;
+  document.getElementById("liveLocalTime").textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true });
+  document.getElementById("liveBlockRange").textContent = `Block ${ws.slot} of 3 (${formatHourRange(now.getHours())})`;
+
+  const navWsLabel = document.getElementById("navWsTimeLabel");
+  const navTimeIcon = document.getElementById("navTimeIcon");
+  if (navWsLabel) navWsLabel.textContent = ws.label;
+  if (navTimeIcon) navTimeIcon.innerHTML = ws.icon;
+  const homeWsTime = document.getElementById("homeCardWsTime");
+  const homeBirdIcon = document.getElementById("homeCardBirdIcon");
+  if (homeWsTime) homeWsTime.textContent = ws.label;
+  if (homeBirdIcon) homeBirdIcon.innerHTML = ws.icon;
+}
+
+function renderTimetable() {
+  const now = new Date();
+  const offsetHours = -now.getTimezoneOffset() / 60;
+  const currentUtcHour = now.getUTCHours();
+
+  const tzAbbr = Intl.DateTimeFormat([], { timeZoneName: "short" })
+    .formatToParts(now)
+    .find(p => p.type === "timeZoneName")?.value || "Local Time";
+  const tzBadge = document.getElementById("timetableTzBadge");
+  if (tzBadge) tzBadge.textContent = tzAbbr;
+
+  const tbody = document.getElementById("timetableBody");
+  tbody.innerHTML = WINGSPAN_SCHEDULE.map(row => {
+    const isCurrentBird = row.hours.includes(currentUtcHour);
+    const cells = row.hours.map((utcH) => {
+      const localH = ((utcH + offsetHours) % 24 + 24) % 24;
+      const isNow = utcH === currentUtcHour;
+      return `<td class="py-1.5 px-1.5 text-right font-mono tabular-nums text-xs sm:text-sm whitespace-nowrap ${
+        isNow
+          ? "bg-emerald-600 text-white font-bold rounded-lg shadow-xs"
+          : "text-slate-700"
+      }">${formatHourAmPm(localH)}</td>`;
+    }).join("");
+
+    return `<tr class="${isCurrentBird ? "bg-emerald-50/75" : "hover:bg-slate-50/80"}">
+      <td class="py-1.5 pl-2.5 pr-1.5 font-semibold text-slate-800 whitespace-nowrap">
+        <span class="inline-flex items-center gap-1.5 text-[#3b5769]">${row.icon}<span>${row.bird}</span></span>
+      </td>
+      ${cells}
+    </tr>`;
+  }).join("");
+}
+
+window.convertLocalToWingspan = function() {
+  const val = document.getElementById("convLocalInput").value;
+  if (!val) return;
+  const [hh, mm] = val.split(":").map(Number);
+  const d = new Date();
+  d.setHours(hh, mm, 0, 0);
+  const ws = getWingspanFromUtcHour(d.getUTCHours(), d.getUTCMinutes());
+  document.getElementById("convLocalResult").textContent = ws.label;
+};
+
+window.convertWingspanToLocal = function() {
+  const bird = document.getElementById("convBirdSelect").value;
+  const slotIdx = Number(document.getElementById("convSlotSelect").value);
+  const entry = WINGSPAN_SCHEDULE.find(b => b.bird === bird);
+  const utcH = entry.hours[slotIdx];
+  const d = new Date();
+  d.setUTCHours(utcH, 0, 0, 0);
+  document.getElementById("convWingspanResult").textContent = `${formatHourRange(d.getHours())} local`;
+};
+
+// ==================== TAB 2: MULTIPLAYER TURN TIMER ====================
+let timerState = {
+  players: [],
+  activeIdx: 0,
+  running: false,
+  paused: false,
+  mode: "up",
+  bankSeconds: 1500,
+  currentTurnElapsed: 0,
+  lastTick: null,
+  history: []
+};
+
+window.setupPlayers = function() {
+  const count = Number(document.getElementById("timerPlayerCount").value);
+  const container = document.getElementById("playerNameInputs");
+  const oldNames = timerState.players.map(p => p.name);
+  container.innerHTML = "";
+  for (let i = 0; i < count; i++) {
+    const val = oldNames[i] || `Player ${i + 1}`;
+    container.innerHTML += `
+      <input type="text" value="${val}" onchange="updateTimerPlayerName(${i}, this.value)"
+        class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-700" />
+    `;
+  }
+  resetTimer();
+};
+
+window.updateTimerPlayerName = function(idx, name) {
+  if (timerState.players[idx]) {
+    timerState.players[idx].name = name.trim() || `Player ${idx + 1}`;
+    renderTimerUI();
+  }
+};
+
+window.resetTimer = function() {
+  const count = Number(document.getElementById("timerPlayerCount").value);
+  const mode = document.getElementById("timerMode").value;
+  const mins = Math.max(1, Number(document.getElementById("countdownMinutes").value || 25));
+  document.getElementById("countdownMinutes").classList.toggle("hidden", mode !== "down");
+
+  const inputs = document.querySelectorAll("#playerNameInputs input");
+  const players = [];
+  for (let i = 0; i < count; i++) {
+    players.push({
+      name: inputs[i]?.value.trim() || `Player ${i + 1}`,
+      totalUsed: 0,
+      remaining: mins * 60,
+      turns: 0
+    });
+  }
+
+  timerState = {
+    players,
+    activeIdx: 0,
+    running: false,
+    paused: false,
+    mode,
+    bankSeconds: mins * 60,
+    currentTurnElapsed: 0,
+    lastTick: null,
+    history: []
+  };
+  renderTimerUI();
+};
+
+window.endCurrentTurn = function() {
+  if (!timerState.running) {
+    timerState.running = true;
+    timerState.paused = false;
+    timerState.lastTick = performance.now();
+    renderTimerUI();
+    return;
+  }
+  if (timerState.paused) {
+    timerState.paused = false;
+    timerState.lastTick = performance.now();
+    renderTimerUI();
+    return;
+  }
+
+  const p = timerState.players[timerState.activeIdx];
+  const turnDur = timerState.currentTurnElapsed;
+  p.turns += 1;
+
+  timerState.history.unshift({
+    playerIdx: timerState.activeIdx,
+    playerName: p.name,
+    duration: turnDur,
+    moveNum: timerState.history.length + 1
+  });
+
+  timerState.currentTurnElapsed = 0;
+  timerState.activeIdx = (timerState.activeIdx + 1) % timerState.players.length;
+  timerState.lastTick = performance.now();
+  renderTimerUI();
+};
+
+window.togglePauseTimer = function() {
+  if (!timerState.running) return;
+  timerState.paused = !timerState.paused;
+  if (!timerState.paused) timerState.lastTick = performance.now();
+  renderTimerUI();
+};
+
+window.undoLastTurn = function() {
+  if (timerState.history.length === 0) return;
+  const last = timerState.history.shift();
+  const p = timerState.players[last.playerIdx];
+  p.totalUsed = Math.max(0, p.totalUsed - last.duration);
+  if (timerState.mode === "down") p.remaining += last.duration;
+  p.turns = Math.max(0, p.turns - 1);
+  timerState.activeIdx = last.playerIdx;
+  timerState.currentTurnElapsed = 0;
+  timerState.lastTick = performance.now();
+  renderTimerUI();
+};
+
+function formatClock(sec) {
+  const neg = sec < 0;
+  const abs = Math.abs(Math.floor(sec));
+  const m = Math.floor(abs / 60);
+  const s = abs % 60;
+  return `${neg ? "-" : ""}${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function renderTimerUI() {
+  const active = timerState.players[timerState.activeIdx];
+  if (!active) return;
+
+  const zone = document.getElementById("bigTapZone");
+  const tag = document.getElementById("timerStatusTag");
+  const pauseBtn = document.getElementById("pauseBtn");
+
+  if (!timerState.running) {
+    zone.className = "w-full rounded-2xl p-6 text-center shadow-lg transition bg-[#3b5769] text-[#f2f3d9] flex flex-col items-center justify-center min-h-[190px]";
+    tag.textContent = "Tap Anywhere Here to Start";
+    pauseBtn.textContent = "Pause";
+  } else if (timerState.paused) {
+    zone.className = "w-full rounded-2xl p-6 text-center shadow-lg transition bg-amber-600 text-white flex flex-col items-center justify-center min-h-[190px]";
+    tag.textContent = "Paused • Tap to Resume";
+    pauseBtn.textContent = "Resume";
+  } else {
+    zone.className = "w-full rounded-2xl p-6 text-center shadow-lg transition active:scale-[0.99] bg-emerald-700 text-white flex flex-col items-center justify-center min-h-[190px]";
+    tag.textContent = "Active Turn • Tap When Done";
+    pauseBtn.textContent = "Pause";
+  }
+
+  document.getElementById("activePlayerDisplay").textContent = active.name;
+  const mainSec = timerState.mode === "down" ? active.remaining : active.totalUsed;
+  document.getElementById("activeClockDisplay").textContent = formatClock(mainSec);
+  document.getElementById("currentMoveDuration").textContent = `Current turn: ${timerState.currentTurnElapsed.toFixed(1)}s • Turn #${active.turns + 1}`;
+
+  document.getElementById("playerStatsList").innerHTML = timerState.players.map((p, idx) => {
+    const isAct = idx === timerState.activeIdx;
+    const avg = p.turns > 0 ? (p.totalUsed / p.turns).toFixed(1) + "s" : "--";
+    const dispTime = timerState.mode === "down" ? formatClock(p.remaining) : formatClock(p.totalUsed);
+    return `
+      <div class="py-2 flex items-center justify-between text-xs ${isAct ? "font-bold text-emerald-900 bg-emerald-50/70 px-2 rounded-lg" : "text-slate-700"}">
+        <div>
+          <span>${p.name}</span>
+          <span class="text-[11px] text-slate-400 ml-1">(${p.turns} turns • avg ${avg})</span>
+        </div>
+        <span class="font-mono text-sm font-bold">${dispTime}</span>
+      </div>
+    `;
+  }).join("");
+
+  document.getElementById("totalMovesBadge").textContent = `${timerState.history.length} moves`;
+  document.getElementById("moveHistoryLog").innerHTML = timerState.history.length === 0
+    ? `<div class="py-3 text-center text-slate-400">No turns completed yet.</div>`
+    : timerState.history.map(h => `
+      <div class="py-1.5 flex justify-between text-slate-600">
+        <span><strong>#${h.moveNum}</strong> ${h.playerName}</span>
+        <span class="font-mono font-semibold">${h.duration.toFixed(1)}s</span>
+      </div>
+    `).join("");
+}
+
+function timerAnimationLoop(now) {
+  if (timerState.running && !timerState.paused && timerState.lastTick !== null) {
+    const dt = (now - timerState.lastTick) / 1000;
+    timerState.lastTick = now;
+    const p = timerState.players[timerState.activeIdx];
+    if (p) {
+      p.totalUsed += dt;
+      if (timerState.mode === "down") p.remaining -= dt;
+      timerState.currentTurnElapsed += dt;
+      const mainSec = timerState.mode === "down" ? p.remaining : p.totalUsed;
+      document.getElementById("activeClockDisplay").textContent = formatClock(mainSec);
+      document.getElementById("currentMoveDuration").textContent = `Current turn: ${timerState.currentTurnElapsed.toFixed(1)}s • Turn #${p.turns + 1}`;
     }
+  }
+  requestAnimationFrame(timerAnimationLoop);
+}
 
-    if (user) {
-      badge.textContent = `Cloud Sync • ${user.email}`;
-      authLabel.textContent = "Sign Out";
-      settingsText.textContent = `Signed in as ${user.email}. Matches sync automatically across devices.`;
-      settingsBtn.textContent = "Sign Out";
-      syncLocalBtn.classList.remove("hidden");
-      repoSub.textContent = `Synced to ${user.email}`;
-
-      if (dbCloud) {
-        const q = query(collection(dbCloud, "users", user.uid, "matches"), orderBy("date", "desc"));
-        unsubscribeCloud = onSnapshot(q, snap => {
-          matchesCache = snap.docs.map(d => normalizeMatch({ id: d.id, ...d.data() }));
-          renderMatchesList();
-          renderAnalytics();
-        });
-      }
-    } else {
-      badge.textContent = "Local Device Mode";
-      authLabel.textContent = "Sign In to Sync";
-      settingsText.textContent = "Not signed in. Matches are currently saved only on this device.";
-      settingsBtn.textContent = "Sign in with Google";
-      syncLocalBtn.classList.add("hidden");
-      repoSub.textContent = "Sign in to sync across devices";
-      loadMatchesFromActiveSource();
-    }
-
-    updateAdminCatalogVisibility();
+// ==================== TAB 3: MATCHES REPOSITORY & MULTI-PLAYER MODAL ====================
+function compressImageFile(file, maxW = 640, quality = 0.58) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxW / img.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
   });
 }
 
+window.handleScoreboardUpload = async function(event) {
+  const files = Array.from(event.target.files || []);
+  for (const file of files) {
+    const [thumbDataUrl, aiDataUrl] = await Promise.all([
+      compressImageFile(file, 640, 0.58),
+      compressImageFile(file, 1440, 0.85)
+    ]);
+    scoreboardScreenshots.push(thumbDataUrl);
+    scoreboardAiImages.push(aiDataUrl);
+  }
+  event.target.value = "";
+  renderScoreboardPreviews();
+};
+
+window.removeScoreboardShot = function(idx) {
+  scoreboardScreenshots.splice(idx, 1);
+  scoreboardAiImages.splice(idx, 1);
+  renderScoreboardPreviews();
+};
+
+function renderScoreboardPreviews() {
+  document.getElementById("scoreboardCountBadge").textContent = `${scoreboardScreenshots.length} attached`;
+  const row = document.getElementById("scoreboardPreviewRow");
+  row.innerHTML = scoreboardScreenshots.map((src, idx) => `
+    <div class="relative shrink-0">
+      <img src="${src}" onclick="openLightbox('${src}')" class="h-14 w-22 object-cover rounded-lg border border-emerald-300 cursor-pointer" />
+      <button type="button" onclick="removeScoreboardShot(${idx})" class="absolute -top-1.5 -right-1.5 bg-rose-600 text-white rounded-full w-4 h-4 text-[10px] font-bold flex items-center justify-center shadow">×</button>
+    </div>
+  `).join("");
+}
+
+window.handlePlayerBoardUpload = async function(pIdx, event) {
+  const files = Array.from(event.target.files || []);
+  if (!playerBoardScreenshots[pIdx]) playerBoardScreenshots[pIdx] = [];
+  if (!playerBoardAiImages[pIdx]) playerBoardAiImages[pIdx] = [];
+  for (const file of files) {
+    const [thumbDataUrl, aiDataUrl] = await Promise.all([
+      compressImageFile(file, 640, 0.58),
+      compressImageFile(file, 1440, 0.85)
+    ]);
+    playerBoardScreenshots[pIdx].push(thumbDataUrl);
+    playerBoardAiImages[pIdx].push(aiDataUrl);
+  }
+  event.target.value = "";
+  renderPerPlayerUploadSlots();
+};
+
+window.removePlayerBoardShot = function(pIdx, imgIdx) {
+  if (playerBoardScreenshots[pIdx]) {
+    playerBoardScreenshots[pIdx].splice(imgIdx, 1);
+  }
+  if (playerBoardAiImages[pIdx]) {
+    playerBoardAiImages[pIdx].splice(imgIdx, 1);
+  }
+  renderPerPlayerUploadSlots();
+};
+
+function renderPerPlayerUploadSlots() {
+  const container = document.getElementById("perPlayerUploadSlots");
+  const nameInputs = document.querySelectorAll("#playerCardsContainer .p-name");
+  let html = "";
+  for (let i = 0; i < modalPlayerCount; i++) {
+    const pName = nameInputs[i]?.value.trim() || `Player ${i + 1}`;
+    const shots = playerBoardScreenshots[i] || [];
+    html += `
+      <div class="bg-white/90 border border-emerald-200 rounded-lg p-2 space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-slate-700 truncate">${pName} Board</span>
+          <label class="cursor-pointer bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[11px] font-bold px-2.5 py-1 rounded-md shrink-0">
+            + Upload Board (${shots.length})
+            <input type="file" accept="image/*" multiple onchange="handlePlayerBoardUpload(${i}, event)" class="hidden" />
+          </label>
+        </div>
+        ${shots.length > 0 ? `
+          <div class="flex gap-2 overflow-x-auto pt-0.5">
+            ${shots.map((src, sIdx) => `
+              <div class="relative shrink-0">
+                <img src="${src}" onclick="openLightbox('${src}')" class="h-12 w-20 object-cover rounded border border-slate-300 cursor-pointer" />
+                <button type="button" onclick="removePlayerBoardShot(${i}, ${sIdx})" class="absolute -top-1 -right-1 bg-rose-600 text-white rounded-full w-4 h-4 text-[10px] font-bold flex items-center justify-center shadow">×</button>
+              </div>
+            `).join("")}
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }
+  container.innerHTML = html;
+}
+
+window.setModalPlayerCount = function(count) {
+  const clamped = Math.max(1, Math.min(5, Number(count)));
+  const existingData = collectPlayersFromModal();
+  modalPlayerCount = clamped;
+
+  document.getElementById("playerCountLabel").textContent = `${clamped} Player${clamped === 1 ? "" : "s"}`;
+  document.querySelectorAll(".p-count-btn").forEach(btn => {
+    const isSel = Number(btn.dataset.count) === clamped;
+    btn.className = isSel
+      ? "p-count-btn py-1.5 rounded-lg text-xs font-bold border transition bg-[#1e3a2f] text-white border-[#1e3a2f]"
+      : "p-count-btn py-1.5 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300";
+  });
+
+  const container = document.getElementById("playerCardsContainer");
+  container.innerHTML = "";
+  for (let i = 0; i < clamped; i++) {
+    addPlayerCardToModal(existingData[i] || null, i);
+  }
+  renderPerPlayerUploadSlots();
+};
+
+window.openMatchModal = function(matchId = null) {
+  editingMatchId = matchId;
+  const modal = document.getElementById("matchModal");
+  document.getElementById("aiParseStatus").classList.add("hidden");
+  updateApiKeyIndicator();
+
+  if (matchId) {
+    const m = allMatches.find(x => String(x.id) === String(matchId));
+    document.getElementById("matchModalTitle").textContent = "Edit Match";
+    document.getElementById("mDate").value = m.date || new Date().toISOString().slice(0, 10);
+    document.getElementById("mNotes").value = m.notes || "";
+    modalSelectedExpansions = new Set(Array.isArray(m.expansions) ? m.expansions : []);
+
+    const players = m.players || [];
+    modalPlayerCount = Math.max(1, Math.min(5, players.length || 2));
+    scoreboardScreenshots = [...(m.scoreboardScreenshots || m.screenshots || [])];
+    scoreboardAiImages = [...scoreboardScreenshots];
+    playerBoardScreenshots = [[], [], [], [], []];
+    playerBoardAiImages = [[], [], [], [], []];
+    players.forEach((p, idx) => {
+      if (idx < 5) {
+        playerBoardScreenshots[idx] = [...(p.boardScreenshots || [])];
+        playerBoardAiImages[idx] = [...playerBoardScreenshots[idx]];
+      }
+    });
+
+    document.getElementById("playerCountLabel").textContent = `${modalPlayerCount} Player${modalPlayerCount === 1 ? "" : "s"}`;
+    document.querySelectorAll(".p-count-btn").forEach(btn => {
+      const isSel = Number(btn.dataset.count) === modalPlayerCount;
+      btn.className = isSel
+        ? "p-count-btn py-1.5 rounded-lg text-xs font-bold border transition bg-[#1e3a2f] text-white border-[#1e3a2f]"
+        : "p-count-btn py-1.5 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300";
+    });
+
+    const container = document.getElementById("playerCardsContainer");
+    container.innerHTML = "";
+    for (let i = 0; i < modalPlayerCount; i++) {
+      addPlayerCardToModal(players[i] || null, i);
+    }
+  } else {
+    document.getElementById("matchModalTitle").textContent = "Log Wingspan Match";
+    document.getElementById("mDate").value = new Date().toISOString().slice(0, 10);
+    document.getElementById("mNotes").value = "";
+    modalSelectedExpansions = new Set();
+    scoreboardScreenshots = [];
+    scoreboardAiImages = [];
+    playerBoardScreenshots = [[], [], [], [], []];
+    playerBoardAiImages = [[], [], [], [], []];
+    modalPlayerCount = 2;
+
+    document.getElementById("playerCountLabel").textContent = "2 Players";
+    document.querySelectorAll(".p-count-btn").forEach(btn => {
+      const isSel = Number(btn.dataset.count) === 2;
+      btn.className = isSel
+        ? "p-count-btn py-1.5 rounded-lg text-xs font-bold border transition bg-[#1e3a2f] text-white border-[#1e3a2f]"
+        : "p-count-btn py-1.5 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300";
+    });
+
+    const container = document.getElementById("playerCardsContainer");
+    container.innerHTML = "";
+    addPlayerCardToModal(null, 0);
+    addPlayerCardToModal(null, 1);
+  }
+
+  renderExpansionSelector();
+  renderScoreboardPreviews();
+  renderPerPlayerUploadSlots();
+  modal.classList.remove("hidden");
+};
+
+window.closeMatchModal = function() {
+  document.getElementById("matchModal").classList.add("hidden");
+};
+
+function addPlayerCardToModal(existingPlayer = null, forcedIdx = null) {
+  const container = document.getElementById("playerCardsContainer");
+  const pIdx = forcedIdx !== null ? forcedIdx : container.children.length;
+  const scores = existingPlayer?.scores || {
+    birds: 0,
+    bonus: 0,
+    goals: 0,
+    eggs: 0,
+    cached: 0,
+    tucks: 0,
+    nectar: 0,
+    duet: 0
+  };
+  const birds = existingPlayer?.birds || [];
+  const initialBirdCount = Math.min(15, birds.length);
+
+  // Normalize bonusCards (supports both new [{name, points}] and legacy ["Name"] formats)
+  const rawBonuses = Array.isArray(existingPlayer?.bonusCards) ? existingPlayer.bonusCards : [];
+  const normalizedBonuses = rawBonuses
+    .map(b => typeof b === "string"
+      ? { name: b.trim(), points: 0 }
+      : { name: String(b?.name || "").trim(), points: Number(b?.points || 0) }
+    )
+    .filter(b => b.name || b.points > 0);
+  const initialBonusCount = Math.min(15, normalizedBonuses.length);
+
+  const card = document.createElement("div");
+  card.className = "bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3";
+  card.id = `playerCard_${pIdx}`;
+
+  const birdCountOptions = Array.from({ length: 16 }, (_, n) =>
+    `<option value="${n}" ${n === initialBirdCount ? "selected" : ""}>${n}</option>`
+  ).join("");
+
+  const bonusCountOptions = Array.from({ length: 16 }, (_, n) =>
+    `<option value="${n}" ${n === initialBonusCount ? "selected" : ""}>${n}</option>`
+  ).join("");
+
+  card.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <input type="text" placeholder="Player ${pIdx + 1} Name" value="${existingPlayer?.name || ""}"
+        oninput="renderPerPlayerUploadSlots()"
+        class="p-name font-bold text-sm text-slate-800 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 flex-1 min-w-[140px]" />
+      <div class="flex items-center gap-2">
+        <span class="p-total-display font-mono font-extrabold text-sm bg-emerald-900 text-white px-2.5 py-1 rounded-lg">0 pts</span>
+      </div>
+    </div>
+
+    <!-- 8 Score Categories -->
+    <div class="grid grid-cols-4 sm:grid-cols-8 gap-1.5 text-center">
+      ${[
+        ["birds", "Birds"],
+        ["bonus", "Bonus"],
+        ["goals", "Goals"],
+        ["eggs", "Eggs"],
+        ["cached", "Cached"],
+        ["tucks", "Tucks"],
+        ["nectar", "Nectar"],
+        ["duet", "Duet"]
+      ].map(([key, label]) => `
+        <div class="bg-white border border-slate-200 rounded-lg p-1.5">
+          <label class="block text-[10px] font-bold uppercase text-slate-400">${label}</label>
+          <input type="number" data-score="${key}" value="${scores[key] ?? 0}" oninput="recalcPlayerTotal(${pIdx})"
+            class="p-score w-full text-center font-mono font-bold text-sm text-slate-800 focus:outline-none" />
+        </div>
+      `).join("")}
+    </div>
+
+    <!-- Bonus Cards (Count Selector 0-15 + Real-Time Filterable Dropdown + Points Achieved) -->
+    <div class="space-y-2 pt-1 border-t border-slate-200/80">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-bold uppercase text-slate-500">Bonus Cards</span>
+          <label class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 bg-white border border-slate-300 rounded-md px-2 py-0.5">
+            <span>Count:</span>
+            <select class="p-bonus-count font-bold text-emerald-900 bg-transparent focus:outline-none" onchange="setPlayerBonusCount(${pIdx}, this.value)">
+              ${bonusCountOptions}
+            </select>
+          </label>
+        </div>
+        <button type="button" onclick="addBonusRowToPlayer(${pIdx})" class="text-[11px] font-bold text-emerald-800 hover:underline">+ Add Bonus</button>
+      </div>
+      <div class="p-bonuses-list space-y-2"></div>
+    </div>
+
+    <!-- Birds Played (Count Selector 0-15 + Per-Bird Rows) -->
+    <div class="space-y-2 pt-1 border-t border-slate-200/80">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-bold uppercase text-slate-500">Birds Played</span>
+          <label class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 bg-white border border-slate-300 rounded-md px-2 py-0.5">
+            <span>Count:</span>
+            <select class="p-bird-count font-bold text-emerald-900 bg-transparent focus:outline-none" onchange="setPlayerBirdCount(${pIdx}, this.value)">
+              ${birdCountOptions}
+            </select>
+          </label>
+        </div>
+        <button type="button" onclick="addBirdRowToPlayer(${pIdx})" class="text-[11px] font-bold text-emerald-800 hover:underline">+ Add Bird</button>
+      </div>
+      <div class="p-birds-list space-y-2"></div>
+    </div>
+  `;
+
+  container.appendChild(card);
+
+  // Render exact bonus rows matching initialBonusCount
+  for (let i = 0; i < initialBonusCount; i++) {
+    addBonusRowToPlayer(pIdx, normalizedBonuses[i] || null, false);
+  }
+  syncPlayerBonusCountDropdown(pIdx);
+
+  // Render exact bird rows matching initialBirdCount
+  for (let i = 0; i < initialBirdCount; i++) {
+    addBirdRowToPlayer(pIdx, birds[i] || null, false);
+  }
+  syncPlayerBirdCountDropdown(pIdx);
+  recalcPlayerTotal(pIdx);
+}
+
+function syncPlayerBonusCountDropdown(pIdx) {
+  const card = document.getElementById(`playerCard_${pIdx}`);
+  if (!card) return;
+  const count = card.querySelectorAll(".p-bonuses-list .bonus-row").length;
+  const sel = card.querySelector(".p-bonus-count");
+  if (sel) sel.value = String(Math.min(15, count));
+}
+
+function syncPlayerBonusScoreFromRows(pIdx) {
+  const card = document.getElementById(`playerCard_${pIdx}`);
+  if (!card) return;
+  const rows = card.querySelectorAll(".p-bonuses-list .bonus-row");
+  if (rows.length === 0) return;
+  let bonusSum = 0;
+  rows.forEach(r => {
+    bonusSum += Number(r.querySelector(".bn-points")?.value || 0);
+  });
+  const bonusScoreInp = card.querySelector('.p-score[data-score="bonus"]');
+  if (bonusScoreInp) {
+    bonusScoreInp.value = bonusSum;
+    recalcPlayerTotal(pIdx);
+  }
+}
+
+window.setPlayerBonusCount = function(pIdx, targetCountRaw) {
+  const card = document.getElementById(`playerCard_${pIdx}`);
+  if (!card) return;
+  const target = Math.max(0, Math.min(15, Number(targetCountRaw || 0)));
+  const list = card.querySelector(".p-bonuses-list");
+  while (list.children.length < target) {
+    addBonusRowToPlayer(pIdx, null, false);
+  }
+  while (list.children.length > target) {
+    list.lastElementChild.remove();
+  }
+  syncPlayerBonusCountDropdown(pIdx);
+  syncPlayerBonusScoreFromRows(pIdx);
+};
+
+window.addBonusRowToPlayer = function(pIdx, bonusData = null, syncDropdown = true) {
+  const card = document.getElementById(`playerCard_${pIdx}`);
+  if (!card) return;
+  const list = card.querySelector(".p-bonuses-list");
+  if (list.children.length >= 15) return;
+
+  const row = document.createElement("div");
+  row.className = "bonus-row bg-white border border-slate-200 rounded-xl p-2 flex items-center gap-2";
+  row.innerHTML = `
+    <div class="catalog-autocomplete-wrap flex-1 min-w-0">
+      <label class="block text-[9px] font-bold uppercase text-slate-400">Bonus Card Name</label>
+      <input type="text" placeholder="Type to filter bonus cards..." value="${escapeHtml(bonusData?.name || "")}"
+        onfocus="showFilteredCatalogDropdown(this, 'bonus')"
+        oninput="showFilteredCatalogDropdown(this, 'bonus')"
+        autocomplete="off"
+        class="bn-name w-full border border-slate-200 rounded px-2 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-700" />
+    </div>
+    <div class="w-20 shrink-0">
+      <label class="block text-[9px] font-bold uppercase text-slate-400 text-center">Points</label>
+      <input type="number" min="0" value="${bonusData?.points ?? 0}" oninput="syncPlayerBonusScoreFromRows(${pIdx})"
+        class="bn-points w-full border border-slate-200 rounded px-2 py-1 text-xs font-mono text-center font-bold text-slate-800 focus:outline-none focus:border-emerald-700" />
+    </div>
+    <button type="button" onclick="removeBonusRow(this, ${pIdx})" title="Remove bonus card" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 pt-3 text-sm shrink-0">×</button>
+  `;
+  list.appendChild(row);
+  if (syncDropdown) syncPlayerBonusCountDropdown(pIdx);
+};
+
+window.removeBonusRow = function(btn, pIdx) {
+  const row = btn.closest(".bonus-row");
+  if (row) row.remove();
+  syncPlayerBonusCountDropdown(pIdx);
+  syncPlayerBonusScoreFromRows(pIdx);
+};
+
+function syncPlayerBirdCountDropdown(pIdx) {
+  const card = document.getElementById(`playerCard_${pIdx}`);
+  if (!card) return;
+  const count = card.querySelectorAll(".p-birds-list .bird-row").length;
+  const sel = card.querySelector(".p-bird-count");
+  if (sel) sel.value = String(Math.min(15, count));
+}
+
+window.setPlayerBirdCount = function(pIdx, targetCountRaw) {
+  const card = document.getElementById(`playerCard_${pIdx}`);
+  if (!card) return;
+  const target = Math.max(0, Math.min(15, Number(targetCountRaw || 0)));
+  const list = card.querySelector(".p-birds-list");
+  while (list.children.length < target) {
+    addBirdRowToPlayer(pIdx, null, false);
+  }
+  while (list.children.length > target) {
+    list.lastElementChild.remove();
+  }
+  syncPlayerBirdCountDropdown(pIdx);
+};
+
+window.addBirdRowToPlayer = function(pIdx, birdData = null, syncDropdown = true) {
+  const card = document.getElementById(`playerCard_${pIdx}`);
+  if (!card) return;
+  const list = card.querySelector(".p-birds-list");
+  if (list.children.length >= 15) return;
+
+  const row = document.createElement("div");
+  row.className = "bird-row bg-white border border-slate-200 rounded-xl p-2 space-y-1.5";
+  row.innerHTML = `
+    <div class="flex items-center gap-1.5">
+      <div class="catalog-autocomplete-wrap flex-1 min-w-0">
+        <label class="block text-[9px] font-bold uppercase text-slate-400">Bird Name</label>
+        <input type="text" placeholder="Type to filter birds..." value="${escapeHtml(birdData?.name || "")}"
+          onfocus="showFilteredCatalogDropdown(this, 'bird')"
+          oninput="showFilteredCatalogDropdown(this, 'bird'); handleBirdInputChange(this)"
+          autocomplete="off"
+          class="b-name w-full border border-slate-200 rounded px-2 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-700" />
+      </div>
+      <div class="w-28 shrink-0">
+        <label class="block text-[9px] font-bold uppercase text-slate-400">Habitat</label>
+        <select class="b-habitat w-full border border-slate-200 rounded px-1.5 py-1 text-xs bg-slate-50 font-semibold text-slate-700">
+          <option value="Forest" ${birdData?.habitat === "Forest" ? "selected" : ""}>Forest</option>
+          <option value="Grassland" ${birdData?.habitat === "Grassland" ? "selected" : ""}>Grassland</option>
+          <option value="Wetland" ${birdData?.habitat === "Wetland" ? "selected" : ""}>Wetland</option>
+        </select>
+      </div>
+      <button type="button" onclick="removeBirdRow(this, ${pIdx})" title="Remove bird" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 pt-3 text-sm shrink-0">×</button>
+    </div>
+    <div class="grid grid-cols-12 gap-1.5 items-end">
+      <div class="col-span-6">
+        <label class="block text-[9px] font-bold uppercase text-slate-400">Cached Food Detail</label>
+        <input type="text" placeholder="e.g. 2 Seed, 1 Fish" value="${escapeHtml(birdData?.cachedFood || "")}"
+          class="b-cached-food w-full border border-slate-200 rounded px-2 py-1 text-xs text-slate-700" />
+      </div>
+      <div class="col-span-2">
+        <label class="block text-[9px] font-bold uppercase text-slate-400 text-center">Cache #</label>
+        <input type="number" min="0" value="${birdData?.cachedCount || 0}"
+          class="b-cached-count w-full border border-slate-200 rounded px-1 py-1 text-xs font-mono text-center" />
+      </div>
+      <div class="col-span-2">
+        <label class="block text-[9px] font-bold uppercase text-slate-400 text-center">Tucks</label>
+        <input type="number" min="0" value="${birdData?.tucks || 0}"
+          class="b-tucks w-full border border-slate-200 rounded px-1 py-1 text-xs font-mono text-center" />
+      </div>
+      <div class="col-span-2">
+        <label class="block text-[9px] font-bold uppercase text-slate-400 text-center">Eggs</label>
+        <input type="number" min="0" value="${birdData?.eggs || 0}"
+          class="b-eggs w-full border border-slate-200 rounded px-1 py-1 text-xs font-mono text-center" />
+      </div>
+    </div>
+  `;
+  list.appendChild(row);
+  if (syncDropdown) syncPlayerBirdCountDropdown(pIdx);
+};
+
+window.removeBirdRow = function(btn, pIdx) {
+  const row = btn.closest(".bird-row");
+  if (row) row.remove();
+  syncPlayerBirdCountDropdown(pIdx);
+};
+
+function recalcPlayerTotal(pIdx) {
+  const card = document.getElementById(`playerCard_${pIdx}`);
+  if (!card) return;
+  let sum = 0;
+  card.querySelectorAll(".p-score").forEach(inp => {
+    sum += Number(inp.value || 0);
+  });
+  const totalEl = card.querySelector(".p-total-display");
+  if (totalEl) totalEl.textContent = `${sum} pts`;
+}
+
+// ==================== GEMINI AI SCREENSHOT AUTO-FILL ====================
+window.autoFillFromScreenshots = async function() {
+  const apiKey = localStorage.getItem("wingspan_gemini_api_key");
+  const totalBoards = playerBoardScreenshots.slice(0, modalPlayerCount).reduce((sum, arr) => sum + arr.length, 0);
+
+  if (!apiKey) {
+    await showMessageDialog("Add your free Google AI Studio API key in Settings (gear icon top-right) to enable automatic screenshot parsing.", "API Key Required");
+    openSettingsModal();
+    return;
+  }
+  if (scoreboardScreenshots.length === 0 && totalBoards === 0) {
+    await showMessageDialog("Please attach the Final Scoreboard screenshot and/or at least one Player Board screenshot first.", "No Screenshots Attached");
+    return;
+  }
+
+  const btn = document.getElementById("aiParseBtn");
+  const status = document.getElementById("aiParseStatus");
+  btn.disabled = true;
+  status.classList.remove("hidden");
+  status.textContent = "Analyzing scoreboard & player boards with Gemini Vision...";
+
+  try {
+    const aiScoreboards = scoreboardAiImages.length ? scoreboardAiImages : scoreboardScreenshots;
+    const nameInputs = document.querySelectorAll("#playerCardsContainer .p-name");
+    const hintList = [];
+    for (let i = 0; i < modalPlayerCount; i++) {
+      const pName = nameInputs[i]?.value.trim() || `Player ${i + 1}`;
+      const shots = (playerBoardAiImages[i]?.length ? playerBoardAiImages[i] : playerBoardScreenshots[i]) || [];
+      hintList.push(`${pName}: ${shots.length} board image(s)`);
+    }
+    const playerHints = hintList.join(", ");
+
+    const parts = [
+      {
+        text: `Extract Wingspan match data from these screenshots as strict JSON with no markdown fences.
+Context: First ${aiScoreboards.length} image(s) are the Final Scoreboard; followed by per-player board screenshots (${playerHints}).
+
+CRITICAL RULES FOR SCOREBOARD READING:
+1. On the Wingspan scoreboard bar, match each number box to the COLOR and ICON of its bar segment using the legend at the bottom (do NOT assume positional order if a segment is missing/zero):
+   - Gray-blue bird icon = "birds"
+   - Light green card icon = "bonus"
+   - Yellow goal icon = "goals"
+   - Tan/beige egg icon = "eggs"
+   - Reddish-brown berry/food circle = "cached" (Food on cards)
+   - Lavender/purple card icon = "tucks" (Tucked cards)
+   - Pink flower icon = "nectar"
+   - Coral/red duet map icon = "duet" (Duet Tokens, if present; otherwise 0)
+   Verify that birds + bonus + goals + eggs + cached + tucks + nectar + duet equals the final total printed at the right end of that player's bar!
+
+CRITICAL RULES FOR PLAYER BOARD & CARD BADGE READING:
+2. On each player's board, read birds left-to-right by row: top row = "Forest", middle row = "Grassland", bottom row = "Wetland". Combine multiple screenshots of the same player's board when a bonus popup covers part of the board so every played bird is captured once without duplicates.
+3. Look closely at the bottom-right corner and bottom strip of EVERY bird card for resource badges:
+   - Tucked cards ("tucks"): Shown as a small gray/white card-back icon with a number inside or beside it (e.g., "14", "6", "24", "3", "5").
+   - Eggs ("eggs"): Shown as white egg icons on the card or an egg badge with a number (e.g., "2", "1").
+   - Cached food ("cachedCount" & "cachedFood"): Shown as a white pill strip along the bottom-right of the card containing food icons (seed/wheat, berry, fish, invertebrate/worm, rodent, nectar) with numbers next to each icon (e.g., "1 seed, 1 berry, 1 nectar" -> cachedCount: 3, cachedFood: "1 Seed, 1 Berry, 1 Nectar"; "4 worm, 1 seed, 3 berry, 3 nectar" -> cachedCount: 11, cachedFood: "4 Invertebrate, 1 Seed, 3 Berry, 3 Nectar").
+   - Cross-check your per-bird sums against the player's scoreboard totals for "eggs", "cached", and "tucks"!
+4. Read any popped-up Bonus Cards shown for that player along with the achieved feather points shown in parentheses at the bottom of the bonus card (e.g., "7 birds (7)" -> 7 points, "4 birds (8)" -> 8 points, "8 birds (24)" -> 24 points).
+5. Use exact English Wingspan bird and bonus card names.
+
+Return strictly:
+{
+  "players": [
+    {
+      "name": "Player Name",
+      "scores": { "birds": 0, "bonus": 0, "goals": 0, "eggs": 0, "cached": 0, "tucks": 0, "nectar": 0, "duet": 0 },
+      "bonusCards": [{ "name": "Bonus Card Name", "points": 0 }],
+      "birds": [{ "name": "Bird Name", "habitat": "Forest|Grassland|Wetland", "cachedCount": 0, "cachedFood": "", "tucks": 0, "eggs": 0 }]
+    }
+  ]
+}`
+      }
+    ];
+
+    aiScoreboards.forEach(dataUrl => {
+      const base64 = dataUrl.split(",")[1];
+      parts.push({ inline_data: { mime_type: "image/jpeg", data: base64 } });
+    });
+
+    for (let i = 0; i < modalPlayerCount; i++) {
+      const pName = nameInputs[i]?.value.trim() || `Player ${i + 1}`;
+      const shots = (playerBoardAiImages[i]?.length ? playerBoardAiImages[i] : playerBoardScreenshots[i]) || [];
+      if (shots.length > 0) {
+        parts.push({ text: `Board screenshots for ${pName}:` });
+        shots.forEach(dataUrl => {
+          const base64 = dataUrl.split(",")[1];
+          parts.push({ inline_data: { mime_type: "image/jpeg", data: base64 } });
+        });
+      }
+    }
+
+    const candidateModels = ["gemini-2.5-flash", "gemini-2.0-flash"];
+    let res = null;
+    let lastErrMsg = "";
+
+    for (const modelName of candidateModels) {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts }] })
+      });
+      if (res.ok) break;
+      const errData = await res.json().catch(() => ({}));
+      lastErrMsg = errData.error?.message || `Gemini API returned HTTP ${res.status}`;
+      if (res.status !== 404) break;
+    }
+
+    if (!res || !res.ok) {
+      throw new Error(lastErrMsg || "Gemini API request failed");
+    }
+
+    const json = await res.json();
+    const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+    const cleaned = rawText.replace(/```json|```/gi, "").trim();
+    const parsed = JSON.parse(cleaned);
+
+    if (Array.isArray(parsed.players) && parsed.players.length > 0) {
+      const aiCount = Math.max(1, Math.min(5, parsed.players.length));
+      modalPlayerCount = aiCount;
+      document.getElementById("playerCountLabel").textContent = `${aiCount} Player${aiCount === 1 ? "" : "s"}`;
+      document.querySelectorAll(".p-count-btn").forEach(b => {
+        const isSel = Number(b.dataset.count) === aiCount;
+        b.className = isSel
+          ? "p-count-btn py-1.5 rounded-lg text-xs font-bold border transition bg-[#1e3a2f] text-white border-[#1e3a2f]"
+          : "p-count-btn py-1.5 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300";
+      });
+
+      const container = document.getElementById("playerCardsContainer");
+      container.innerHTML = "";
+      const normalizedPlayers = parsed.players.slice(0, aiCount).map(p => ({
+        ...p,
+        birds: (p.birds || []).map(b => {
+          const canonicalName = resolveCanonicalBirdName(b.name);
+          const catalogInfo = birdLookupByName.get(canonicalName.toLowerCase());
+          const habitat = (catalogInfo && Array.isArray(catalogInfo.habitats) && catalogInfo.habitats.length && !catalogInfo.habitats.includes(b.habitat))
+            ? catalogInfo.habitats[0]
+            : b.habitat;
+          return { ...b, name: canonicalName, habitat };
+        })
+      }));
+      normalizedPlayers.forEach((p, idx) => addPlayerCardToModal(p, idx));
+      autoDetectExpansionsFromPlayers(normalizedPlayers);
+      renderPerPlayerUploadSlots();
+      status.textContent = `Auto-filled ${aiCount} player(s) and their boards! Review & save below.`;
+    } else {
+      status.textContent = "Could not detect player scorecards. Please enter manually.";
+    }
+  } catch (err) {
+    status.textContent = `AI Parse Error: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+function collectPlayersFromModal() {
+  const cards = document.querySelectorAll("#playerCardsContainer > div");
+  const players = [];
+  cards.forEach((card, idx) => {
+    const name = card.querySelector(".p-name").value.trim() || `Player ${idx + 1}`;
+    const scores = {};
+    let total = 0;
+    card.querySelectorAll(".p-score").forEach(inp => {
+      const val = Number(inp.value || 0);
+      scores[inp.dataset.score] = val;
+      total += val;
+    });
+
+    const bonusCards = [];
+    card.querySelectorAll(".bonus-row").forEach(bRow => {
+      const bName = bRow.querySelector(".bn-name")?.value.trim() || "";
+      const bPoints = Number(bRow.querySelector(".bn-points")?.value || 0);
+      if (bName || bPoints > 0) {
+        bonusCards.push({ name: bName || "Bonus Card", points: bPoints });
+      }
+    });
+
+    const birds = [];
+    card.querySelectorAll(".bird-row").forEach(bRow => {
+      const bName = bRow.querySelector(".b-name").value.trim();
+      const cachedFood = bRow.querySelector(".b-cached-food").value.trim();
+      const cachedCount = Number(bRow.querySelector(".b-cached-count").value || 0);
+      const tucks = Number(bRow.querySelector(".b-tucks").value || 0);
+      const eggs = Number(bRow.querySelector(".b-eggs").value || 0);
+      if (bName || cachedCount > 0 || tucks > 0 || eggs > 0) {
+        birds.push({
+          name: bName || "Unnamed Bird",
+          habitat: bRow.querySelector(".b-habitat").value,
+          cachedFood,
+          cachedCount,
+          tucks,
+          eggs
+        });
+      }
+    });
+
+    players.push({
+      name,
+      scores,
+      total,
+      bonusCards,
+      birds,
+      boardScreenshots: [...(playerBoardScreenshots[idx] || [])]
+    });
+  });
+  return players;
+}
+
+window.saveMatchFromModal = async function() {
+  const players = collectPlayersFromModal();
+  if (players.length === 0) {
+    await showMessageDialog("Please enter at least one player.", "Missing Player");
+    return;
+  }
+
+  const maxScore = Math.max(...players.map(p => p.total));
+  players.forEach(p => { p.isWinner = p.total === maxScore && maxScore > 0; });
+
+  const matchId = editingMatchId ? String(editingMatchId) : String(Date.now());
+
+  const safeScoreboard = [...scoreboardScreenshots];
+  const safeBoards = players.map(p => [...(p.boardScreenshots || [])]);
+
+  const buildRecord = () => {
+    const updatedPlayers = players.map((p, idx) => ({
+      ...p,
+      boardScreenshots: safeBoards[idx]
+    }));
+    return {
+      id: matchId,
+      date: document.getElementById("mDate").value || new Date().toISOString().slice(0, 10),
+      notes: document.getElementById("mNotes").value.trim(),
+      expansions: Array.from(modalSelectedExpansions),
+      players: updatedPlayers,
+      scoreboardScreenshots: safeScoreboard
+    };
+  };
+
+  let matchRecord = buildRecord();
+  const getByteSize = obj => new Blob([JSON.stringify(obj)]).size;
+
+  while (getByteSize(matchRecord) > 900000) {
+    let trimmed = false;
+    for (let i = safeBoards.length - 1; i >= 0; i--) {
+      if (safeBoards[i].length > 0) {
+        safeBoards[i].pop();
+        trimmed = true;
+        break;
+      }
+    }
+    if (!trimmed && safeScoreboard.length > 0) {
+      safeScoreboard.pop();
+      trimmed = true;
+    }
+    if (!trimmed) break;
+    matchRecord = buildRecord();
+  }
+
+  const saveBtn = document.getElementById("saveMatchBtn");
+  saveBtn.disabled = true;
+  saveBtn.textContent = "Saving...";
+
+  try {
+    if (currentUser && dbCloud) {
+      await setDoc(doc(dbCloud, "users", currentUser.uid, "matches", matchId), matchRecord);
+    } else {
+      await putLocalMatch(matchRecord);
+      allMatches = await getAllLocalMatches();
+      renderMatchesList();
+      renderAnalytics();
+    }
+    closeMatchModal();
+  } catch (err) {
+    await showMessageDialog("Error saving match: " + err.message, "Save Error");
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = "Save Match";
+  }
+};
+
+window.deleteMatch = async function(id) {
+  const confirmed = await showConfirmDialog("Delete this match permanently?", "Delete Match", "Delete", true);
+  if (!confirmed) return;
+  if (currentUser && dbCloud) {
+    await deleteDoc(doc(dbCloud, "users", currentUser.uid, "matches", String(id)));
+  } else {
+    await removeLocalMatch(id);
+    allMatches = await getAllLocalMatches();
+    renderMatchesList();
+    renderAnalytics();
+  }
+};
+
+window.openLightbox = function(src) {
+  document.getElementById("lightboxImg").src = src;
+  document.getElementById("lightboxModal").classList.remove("hidden");
+};
+
+function renderMatchesList() {
+  const homeBadge = document.getElementById("homeMatchCountBadge");
+  if (homeBadge) homeBadge.textContent = `${allMatches.length} Logged`;
+
+  const container = document.getElementById("matchesListContainer");
+  if (allMatches.length === 0) {
+    container.innerHTML = `
+      <div class="lg:col-span-2 bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300 space-y-2">
+        <div class="text-slate-400 flex justify-center">
+          <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="3" width="16" height="18" rx="2.5" />
+            <path d="M4 8.5h16" />
+            <path d="M8 12.5h5M8 16.5h8" />
+            <circle cx="16.5" cy="12.5" r="1" fill="currentColor" />
+          </svg>
+        </div>
+        <h3 class="font-bold text-slate-700">No matches logged yet</h3>
+        <p class="text-xs text-slate-500">Tap "+ Log Match" to upload your scoreboard & player boards.</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = allMatches.map(m => {
+    const players = m.players || [];
+    const expList = (m.expansions || [])
+      .map(id => WINGSPAN_EXPANSIONS.find(e => e.id === id))
+      .filter(Boolean);
+
+    const expBadgesHtml = expList.length > 0
+      ? `<div class="flex flex-wrap items-center gap-1 mt-1">
+          ${expList.map(exp => `
+            <span title="${exp.name}" class="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-md text-[10px] font-bold text-slate-700">
+              ${getExpansionSvg(exp)}
+              <span>${exp.abbr}</span>
+            </span>
+          `).join("")}
+        </div>`
+      : "";
+
+    const playersHtml = players.map(p => {
+      const rawBonuses = Array.isArray(p.bonusCards) ? p.bonusCards : [];
+      const bonusBadges = rawBonuses
+        .map(b => {
+          if (typeof b === "string") return b ? `<span class="bg-amber-50 text-amber-900 border border-amber-200 px-1.5 py-0.5 rounded text-[10px] font-semibold">${escapeHtml(b)}</span>` : "";
+          const name = String(b?.name || "").trim();
+          const pts = Number(b?.points || 0);
+          if (!name && pts === 0) return "";
+          return `<span class="bg-amber-50 text-amber-900 border border-amber-200 px-1.5 py-0.5 rounded text-[10px] font-semibold">${escapeHtml(name)} <strong class="font-mono">(${pts})</strong></span>`;
+        })
+        .filter(Boolean)
+        .join(" ");
+
+      const bonusHtml = bonusBadges
+        ? `<div class="flex flex-wrap items-center gap-1 mt-1.5 text-[11px] text-slate-600"><strong class="text-slate-500">Bonus:</strong> ${bonusBadges}</div>`
+        : "";
+
+      const allBirds = Array.isArray(p.birds) ? p.birds : [];
+      const biomeSpecs = [
+        {
+          key: "Forest",
+          headerBg: "bg-emerald-50/90 text-emerald-950",
+          icon: `<svg class="w-3.5 h-3.5 text-emerald-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l6 8h-3.5l4.5 6H5l4.5-6H6l6-8z"/><path d="M12 17v4"/></svg>`
+        },
+        {
+          key: "Grassland",
+          headerBg: "bg-amber-50/90 text-amber-950",
+          icon: `<svg class="w-3.5 h-3.5 text-amber-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5"/><path d="M12 8c-2.5 0-4-1.5-4-3.5 2 0 4 1.5 4 3.5z"/><path d="M12 11c2.5 0 4-1.5 4-3.5-2 0-4 1.5-4 3.5z"/><path d="M12 14c-2.5 0-4-1.5-4-3.5 2 0 4 1.5 4 3.5z"/></svg>`
+        },
+        {
+          key: "Wetland",
+          headerBg: "bg-sky-50/90 text-sky-950",
+          icon: `<svg class="w-3.5 h-3.5 text-sky-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9c2.5 1.5 5 1.5 7.5 0s5-1.5 7.5 0 2.5 1.5 3 1.2"/><path d="M3 15c2.5 1.5 5 1.5 7.5 0s5-1.5 7.5 0 2.5 1.5 3 1.2"/></svg>`
+        }
+      ];
+
+      const cacheIconSvg = `<svg class="w-3.5 h-3.5 text-amber-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8.5 11.5L12 8l3.5 3.5"/></svg>`;
+      const eggIconSvg = `<svg class="w-3.5 h-3.5 text-slate-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-3.8 0-7 5.2-7 10.2A7 7 0 0 0 19 13.2C19 8.2 15.8 3 12 3z"/></svg>`;
+      const tuckIconSvg = `<svg class="w-3.5 h-3.5 text-indigo-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>`;
+
+      const birdsHtml = allBirds.length > 0
+        ? `<div class="mt-2 space-y-2">
+            ${biomeSpecs.map(biome => {
+              const biomeBirds = allBirds.filter(b => (b.habitat || "Forest") === biome.key).slice(0, 5);
+              return `
+                <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                  <table class="w-full min-w-[440px] border-collapse text-[11px] table-fixed">
+                    <thead>
+                      <tr class="${biome.headerBg} border-b border-slate-200">
+                        <th class="w-24 py-1.5 px-2 text-left font-bold border-r border-slate-200">
+                          <span class="inline-flex items-center gap-1">${biome.icon}<span>${biome.key}</span></span>
+                        </th>
+                        ${[0, 1, 2, 3, 4].map(slotIdx => {
+                          const b = biomeBirds[slotIdx];
+                          return `<th class="py-1.5 px-2 text-left font-bold border-r last:border-r-0 border-slate-200 align-top">
+                            ${b
+                              ? `<span class="text-slate-900 leading-tight block break-words">${escapeHtml(b.name)}</span>`
+                              : `<span class="text-slate-400 font-medium">Bird ${slotIdx + 1}</span>`}
+                          </th>`;
+                        }).join("")}
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      <tr>
+                        <td class="py-1 px-2 font-semibold text-slate-600 bg-slate-50/70 border-r border-slate-200">
+                          <span class="inline-flex items-center gap-1">${cacheIconSvg}<span>Cache</span></span>
+                        </td>
+                        ${[0, 1, 2, 3, 4].map(slotIdx => {
+                          const b = biomeBirds[slotIdx];
+                          if (!b) return `<td class="py-1 px-2 text-center text-slate-300 font-mono border-r last:border-r-0 border-slate-100">—</td>`;
+                          const detail = b.cachedFood ? ` (${escapeHtml(b.cachedFood)})` : "";
+                          return `<td class="py-1 px-2 text-center font-mono text-slate-800 border-r last:border-r-0 border-slate-100 break-words">${Number(b.cachedCount || 0)}${detail}</td>`;
+                        }).join("")}
+                      </tr>
+                      <tr>
+                        <td class="py-1 px-2 font-semibold text-slate-600 bg-slate-50/70 border-r border-slate-200">
+                          <span class="inline-flex items-center gap-1">${eggIconSvg}<span>Eggs</span></span>
+                        </td>
+                        ${[0, 1, 2, 3, 4].map(slotIdx => {
+                          const b = biomeBirds[slotIdx];
+                          if (!b) return `<td class="py-1 px-2 text-center text-slate-300 font-mono border-r last:border-r-0 border-slate-100">—</td>`;
+                          return `<td class="py-1 px-2 text-center font-mono text-slate-800 border-r last:border-r-0 border-slate-100">${Number(b.eggs || 0)}</td>`;
+                        }).join("")}
+                      </tr>
+                      <tr>
+                        <td class="py-1 px-2 font-semibold text-slate-600 bg-slate-50/70 border-r border-slate-200">
+                          <span class="inline-flex items-center gap-1">${tuckIconSvg}<span>Tucked</span></span>
+                        </td>
+                        ${[0, 1, 2, 3, 4].map(slotIdx => {
+                          const b = biomeBirds[slotIdx];
+                          if (!b) return `<td class="py-1 px-2 text-center text-slate-300 font-mono border-r last:border-r-0 border-slate-100">—</td>`;
+                          return `<td class="py-1 px-2 text-center font-mono text-slate-800 border-r last:border-r-0 border-slate-100">${Number(b.tucks || 0)}</td>`;
+                        }).join("")}
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              `;
+            }).join("")}
+          </div>`
+        : "";
+
+      return `
+        <div class="border-t border-slate-100 pt-2.5 mt-2.5">
+          <div class="flex justify-between items-center mb-1.5">
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-sm text-slate-800">${escapeHtml(p.name)}</span>
+              ${p.isWinner ? `<span class="text-[10px] font-bold bg-emerald-800 text-white px-2 py-0.5 rounded-full">WINNER</span>` : ""}
+            </div>
+            <span class="font-mono font-extrabold text-base text-slate-900">${p.total} pts</span>
+          </div>
+          <div class="grid grid-cols-8 gap-1 bg-slate-50 rounded-xl p-2 text-center border border-slate-100">
+            <div><div class="text-[9px] text-slate-400 uppercase">Bird</div><div class="font-mono font-bold text-xs text-slate-700">${p.scores.birds || 0}</div></div>
+            <div><div class="text-[9px] text-slate-400 uppercase">Bon</div><div class="font-mono font-bold text-xs text-slate-700">${p.scores.bonus || 0}</div></div>
+            <div><div class="text-[9px] text-slate-400 uppercase">Goal</div><div class="font-mono font-bold text-xs text-slate-700">${p.scores.goals || 0}</div></div>
+            <div><div class="text-[9px] text-slate-400 uppercase">Egg</div><div class="font-mono font-bold text-xs text-slate-700">${p.scores.eggs || 0}</div></div>
+            <div><div class="text-[9px] text-slate-400 uppercase">Cach</div><div class="font-mono font-bold text-xs text-slate-700">${p.scores.cached || 0}</div></div>
+            <div><div class="text-[9px] text-slate-400 uppercase">Tuck</div><div class="font-mono font-bold text-xs text-slate-700">${p.scores.tucks || 0}</div></div>
+            <div><div class="text-[9px] text-slate-400 uppercase">Nect</div><div class="font-mono font-bold text-xs text-slate-700">${p.scores.nectar || 0}</div></div>
+            <div><div class="text-[9px] text-slate-400 uppercase">Duet</div><div class="font-mono font-bold text-xs text-slate-700">${p.scores.duet || 0}</div></div>
+          </div>
+          ${bonusHtml}
+          ${birdsHtml}
+        </div>
+      `;
+    }).join("");
+
+    const allShots = [
+      ...(m.scoreboardScreenshots || m.screenshots || []),
+      ...players.flatMap(p => p.boardScreenshots || [])
+    ];
+
+    const shotsHtml = allShots.length > 0
+      ? `<div class="flex gap-2 overflow-x-auto pt-2.5 mt-2 border-t border-slate-100">
+          ${allShots.map(src => `<img src="${src}" onclick="openLightbox('${src}')" class="h-14 w-22 object-cover rounded-lg border border-slate-200 cursor-pointer shrink-0" />`).join("")}
+        </div>`
+      : "";
+
+    return `
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="flex justify-between items-start gap-2">
+          <div>
+            <div class="text-xs font-semibold text-slate-400">${m.date} • ${players.length} Player${players.length === 1 ? "" : "s"}</div>
+            ${m.notes ? `<div class="text-xs text-slate-600 mt-0.5">${escapeHtml(m.notes)}</div>` : ""}
+            ${expBadgesHtml}
+          </div>
+          <div class="flex gap-1.5 shrink-0">
+            <button onclick="openMatchModal('${m.id}')" class="text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg">Edit</button>
+            <button onclick="deleteMatch('${m.id}')" class="text-xs font-semibold text-rose-600 hover:text-rose-800 bg-rose-50 px-2.5 py-1 rounded-lg">Delete</button>
+          </div>
+        </div>
+        ${playersHtml}
+        ${shotsHtml}
+      </div>
+    `;
+  }).join("");
+}
+
+// ==================== TAB 4: ANALYTICS & CSV EXPORT ====================
+let analyticsFilters = {
+  playerCount: "all",
+  selectedPlayers: new Set(),
+  selectedOpponents: new Set()
+};
+
+window.setAnalyticsPlayerCount = function(countVal) {
+  analyticsFilters.playerCount = countVal === "all" ? "all" : Number(countVal);
+  document.querySelectorAll(".af-pcount-btn").forEach(btn => {
+    const isSel = String(btn.dataset.pcount) === String(analyticsFilters.playerCount);
+    btn.className = isSel
+      ? "af-pcount-btn py-1.5 rounded-lg text-xs font-bold border transition bg-[#3b5769] text-[#f2f3d9] border-[#3b5769]"
+      : "af-pcount-btn py-1.5 rounded-lg text-xs font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50";
+  });
+  renderAnalytics();
+};
+
+window.toggleAnalyticsPlayerChip = function(normName) {
+  if (analyticsFilters.selectedPlayers.has(normName)) {
+    analyticsFilters.selectedPlayers.delete(normName);
+  } else {
+    analyticsFilters.selectedPlayers.add(normName);
+  }
+  renderAnalytics();
+};
+
+window.toggleAnalyticsOpponentChip = function(normName) {
+  if (analyticsFilters.selectedOpponents.has(normName)) {
+    analyticsFilters.selectedOpponents.delete(normName);
+  } else {
+    analyticsFilters.selectedOpponents.add(normName);
+  }
+  renderAnalytics();
+};
+
+window.resetAnalyticsFilters = function() {
+  analyticsFilters = {
+    playerCount: "all",
+    selectedPlayers: new Set(),
+    selectedOpponents: new Set()
+  };
+  setAnalyticsPlayerCount("all");
+};
+
+function getFilteredAnalyticsData() {
+  const uniqueNamesMap = new Map();
+  allMatches.forEach(m => {
+    (m.players || []).forEach(p => {
+      const raw = (p.name || "").trim();
+      if (!raw) return;
+      const norm = raw.toLowerCase();
+      if (!uniqueNamesMap.has(norm)) uniqueNamesMap.set(norm, raw);
+    });
+  });
+
+  const filteredMatches = allMatches.filter(m => {
+    const players = m.players || [];
+    if (analyticsFilters.playerCount !== "all" && players.length !== analyticsFilters.playerCount) {
+      return false;
+    }
+    const pNorms = players.map(p => (p.name || "").trim().toLowerCase());
+    if (analyticsFilters.selectedPlayers.size > 0) {
+      const hasAnyTarget = pNorms.some(n => analyticsFilters.selectedPlayers.has(n));
+      if (!hasAnyTarget) return false;
+    }
+    if (analyticsFilters.selectedOpponents.size > 0) {
+      const hasAnyOpp = pNorms.some(n => {
+        if (!analyticsFilters.selectedOpponents.has(n)) return false;
+        if (analyticsFilters.selectedPlayers.size > 0 && analyticsFilters.selectedPlayers.has(n)) {
+          return pNorms.filter(x => x === n).length > 1;
+        }
+        return true;
+      });
+      if (!hasAnyOpp) return false;
+    }
+    return true;
+  });
+
+  const matchingPlayerRecords = [];
+  filteredMatches.forEach(m => {
+    const players = m.players || [];
+    players.forEach(p => {
+      const norm = (p.name || "").trim().toLowerCase();
+      if (analyticsFilters.selectedPlayers.size === 0 || analyticsFilters.selectedPlayers.has(norm)) {
+        matchingPlayerRecords.push({ match: m, player: p });
+      }
+    });
+  });
+
+  return { uniqueNamesMap, filteredMatches, matchingPlayerRecords };
+}
+
+function renderAnalyticsFilterChips(uniqueNamesMap) {
+  const playerContainer = document.getElementById("analyticsPlayerChips");
+  const oppContainer = document.getElementById("analyticsOpponentChips");
+  const pCountLabel = document.getElementById("analyticsSelectedPlayersCount");
+  const oppCountLabel = document.getElementById("analyticsSelectedOpponentsCount");
+  if (!playerContainer || !oppContainer) return;
+
+  const entries = Array.from(uniqueNamesMap.entries()).sort((a, b) => a[1].localeCompare(b[1]));
+
+  if (pCountLabel) {
+    pCountLabel.textContent = analyticsFilters.selectedPlayers.size === 0
+      ? "All players"
+      : `${analyticsFilters.selectedPlayers.size} selected`;
+  }
+  if (oppCountLabel) {
+    oppCountLabel.textContent = analyticsFilters.selectedOpponents.size === 0
+      ? "Any opponent"
+      : `${analyticsFilters.selectedOpponents.size} selected`;
+  }
+
+  if (entries.length === 0) {
+    const emptyMsg = `<span class="text-xs text-slate-400">Log matches to filter by player names.</span>`;
+    playerContainer.innerHTML = emptyMsg;
+    oppContainer.innerHTML = emptyMsg;
+    return;
+  }
+
+  playerContainer.innerHTML = entries.map(([norm, label]) => {
+    const active = analyticsFilters.selectedPlayers.has(norm);
+    return `<button type="button" onclick="toggleAnalyticsPlayerChip('${norm.replace(/'/g, "\\'")}')"
+      class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+        active
+          ? "bg-[#3b5769] text-[#f2f3d9] border-[#3b5769] shadow-2xs"
+          : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
+      }">${label}</button>`;
+  }).join("");
+
+  oppContainer.innerHTML = entries.map(([norm, label]) => {
+    const active = analyticsFilters.selectedOpponents.has(norm);
+    return `<button type="button" onclick="toggleAnalyticsOpponentChip('${norm.replace(/'/g, "\\'")}')"
+      class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+        active
+          ? "bg-[#81523f] text-[#f2f3d9] border-[#81523f] shadow-2xs"
+          : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
+      }">${label}</button>`;
+  }).join("");
+}
+
+function renderAnalytics() {
+  const { uniqueNamesMap, filteredMatches, matchingPlayerRecords } = getFilteredAnalyticsData();
+  renderAnalyticsFilterChips(uniqueNamesMap);
+
+  const totalMatches = filteredMatches.length;
+  const totalScores = matchingPlayerRecords.map(r => Number(r.player.total || 0));
+  const avgScore = totalScores.length ? (totalScores.reduce((a, b) => a + b, 0) / totalScores.length).toFixed(1) : "0.0";
+  const highScore = totalScores.length ? Math.max(...totalScores) : 0;
+
+  let winsCount = 0;
+  if (analyticsFilters.selectedPlayers.size > 0) {
+    filteredMatches.forEach(m => {
+      const won = (m.players || []).some(p => p.isWinner && analyticsFilters.selectedPlayers.has((p.name || "").trim().toLowerCase()));
+      if (won) winsCount += 1;
+    });
+  } else {
+    winsCount = matchingPlayerRecords.filter(r => r.player.isWinner).length;
+  }
+  const winDenom = analyticsFilters.selectedPlayers.size > 0 ? totalMatches : matchingPlayerRecords.length;
+  const winRate = winDenom > 0 ? Math.round((winsCount / winDenom) * 100) + "%" : "0%";
+
+  document.getElementById("analyticsKpiGrid").innerHTML = [
+    ["Matches", totalMatches],
+    ["Avg Score", avgScore],
+    ["High Score", highScore],
+    ["Win Rate", winRate]
+  ].map(([lbl, val]) => `
+    <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 text-center">
+      <div class="text-[10px] font-bold uppercase text-slate-400">${lbl}</div>
+      <div class="text-xl font-extrabold text-slate-800 mt-1 font-mono">${val}</div>
+    </div>
+  `).join("");
+
+  const cats = [
+    ["birds", "Birds", "bg-emerald-600"],
+    ["bonus", "Bonus Cards", "bg-amber-500"],
+    ["goals", "End-of-Round Goals", "bg-sky-600"],
+    ["eggs", "Eggs", "bg-orange-400"],
+    ["cached", "Cached Food", "bg-lime-600"],
+    ["tucks", "Tucked Cards", "bg-indigo-600"],
+    ["nectar", "Nectar", "bg-pink-500"],
+    ["duet", "Duet Tokens", "bg-rose-500"]
+  ];
+
+  document.getElementById("categoryBarsContainer").innerHTML = cats.map(([key, label, color]) => {
+    const vals = matchingPlayerRecords.map(r => Number(r.player.scores?.[key] || 0));
+    const avg = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
+    const pct = Math.min(100, Math.round((avg / 60) * 100));
+    return `
+      <div>
+        <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+          <span>${label}</span>
+          <span class="font-mono">${avg.toFixed(1)} pts</span>
+        </div>
+        <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+          <div class="${color} h-2 rounded-full" style="width: ${pct}%"></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  const birdMap = {};
+  matchingPlayerRecords.forEach(r => {
+    (r.player.birds || []).forEach(b => {
+      const key = (b.name || "").trim();
+      if (!key) return;
+      if (!birdMap[key]) birdMap[key] = { name: key, count: 0, cached: 0, tucks: 0, eggs: 0 };
+      birdMap[key].count += 1;
+      birdMap[key].cached += Number(b.cachedCount || 0);
+      birdMap[key].tucks += Number(b.tucks || 0);
+      birdMap[key].eggs += Number(b.eggs || 0);
+    });
+  });
+
+  const sortedBirds = Object.values(birdMap).sort((a, b) => (b.cached + b.tucks + b.eggs) - (a.cached + a.tucks + a.eggs));
+  document.getElementById("topBirdsTableBody").innerHTML = sortedBirds.length === 0
+    ? `<tr><td colspan="5" class="py-4 text-center text-slate-400">No birds logged for the selected filters.</td></tr>`
+    : sortedBirds.map(b => `
+      <tr>
+        <td class="py-2 font-semibold text-slate-800">${b.name}</td>
+        <td class="py-2 text-center font-mono">${b.count}</td>
+        <td class="py-2 text-center font-mono">${(b.cached / b.count).toFixed(1)}</td>
+        <td class="py-2 text-center font-mono">${(b.tucks / b.count).toFixed(1)}</td>
+        <td class="py-2 text-center font-mono">${(b.eggs / b.count).toFixed(1)}</td>
+      </tr>
+    `).join("");
+}
+
+window.exportMatchesCSV = async function() {
+  if (allMatches.length === 0) {
+    await showMessageDialog("No matches available to export.", "Export CSV");
+    return;
+  }
+  const headers = ["MatchID", "Date", "Expansions", "Player", "Winner", "Total", "Birds", "Bonus", "Goals", "Eggs", "Cached", "Tucks", "Nectar", "Duet", "BonusCards", "BirdsDetail", "Notes"];
+  const rows = [headers.join(",")];
+
+  allMatches.forEach(m => {
+    const expNames = (m.expansions || [])
+      .map(id => WINGSPAN_EXPANSIONS.find(e => e.id === id)?.name || id)
+      .join(" | ");
+    (m.players || []).forEach(p => {
+      const birdsSummary = (p.birds || []).map(b => `${b.name} [${b.habitat}] (C:${b.cachedCount}${b.cachedFood ? " " + b.cachedFood : ""}, T:${b.tucks}, E:${b.eggs})`).join(" | ");
+      const bonusSummary = (p.bonusCards || [])
+        .map(b => typeof b === "string" ? b : `${b.name} (${b.points ?? 0})`)
+        .join(" | ");
+      const line = [
+        m.id,
+        m.date,
+        `"${expNames.replace(/"/g, '""')}"`,
+        `"${(p.name || "").replace(/"/g, '""')}"`,
+        p.isWinner ? "Yes" : "No",
+        p.total,
+        p.scores.birds || 0,
+        p.scores.bonus || 0,
+        p.scores.goals || 0,
+        p.scores.eggs || 0,
+        p.scores.cached || 0,
+        p.scores.tucks || 0,
+        p.scores.nectar || 0,
+        p.scores.duet || 0,
+        `"${bonusSummary.replace(/"/g, '""')}"`,
+        `"${birdsSummary.replace(/"/g, '""')}"`,
+        `"${(m.notes || "").replace(/"/g, '""')}"`
+      ];
+      rows.push(line.join(","));
+    });
+  });
+
+  const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `wingspan-matches-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+// ==================== STARTUP ====================
 (async function initApp() {
+  updateApiKeyIndicator();
   loadCachedMasterCatalog();
   syncMasterCatalogFromCloud();
+  updateLiveWingspanClock();
   renderTimetable();
   convertLocalToWingspan();
   convertWingspanToLocal();
-  updateLiveClocks();
-  setInterval(updateLiveClocks, 1000);
+  setInterval(updateLiveWingspanClock, 1000);
+
   setupPlayers();
-  refreshApiKeyIndicators();
+  requestAnimationFrame(timerAnimationLoop);
 
   await initLocalDB();
-  await loadMatchesFromActiveSource();
-  switchTab("home");
-
+  if (!currentUser) {
+    allMatches = await getAllLocalMatches();
+    renderMatchesList();
+    renderAnalytics();
+  }
+})();
+</script>
+<script>
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
-})();
 </script>
 </body>
 </html>
