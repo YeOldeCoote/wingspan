@@ -2072,9 +2072,16 @@ function renderScoreboardPreviews() {
 
 window.handlePlayerBoardUpload = async function(pIdx, event) {
   const files = Array.from(event.target.files || []);
+  await processPlayerBoardFiles(pIdx, files);
+  event.target.value = "";
+};
+
+async function processPlayerBoardFiles(pIdx, files) {
+  if (!files || files.length === 0) return;
   if (!playerBoardScreenshots[pIdx]) playerBoardScreenshots[pIdx] = [];
   if (!playerBoardAiImages[pIdx]) playerBoardAiImages[pIdx] = [];
   for (const file of files) {
+    if (!file.type.startsWith("image/")) continue;
     const [thumbDataUrl, aiDataUrl] = await Promise.all([
       compressImageFile(file, 640, 0.58),
       compressImageFile(file, 1440, 0.85)
@@ -2082,9 +2089,8 @@ window.handlePlayerBoardUpload = async function(pIdx, event) {
     playerBoardScreenshots[pIdx].push(thumbDataUrl);
     playerBoardAiImages[pIdx].push(aiDataUrl);
   }
-  event.target.value = "";
   renderPerPlayerUploadSlots();
-};
+}
 
 window.removePlayerBoardShot = function(pIdx, imgIdx) {
   if (playerBoardScreenshots[pIdx]) {
@@ -2106,12 +2112,11 @@ function renderPerPlayerUploadSlots() {
     html += `
       <div class="bg-white/90 border border-emerald-200 rounded-lg p-2 space-y-1.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-slate-700 truncate">${pName} Board</span>
-          <label class="cursor-pointer bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[11px] font-bold px-2.5 py-1 rounded-md shrink-0">
-            + Upload Board (${shots.length})
-            <input type="file" accept="image/*" multiple onchange="handlePlayerBoardUpload(${i}, event)" class="hidden" />
-          </label>
+          <span class="text-xs font-bold text-slate-700 truncate">${escapeHtml(pName)} Board</span>
+          <span class="text-[11px] font-semibold text-emerald-700 shrink-0">${shots.length} attached</span>
         </div>
+        <input type="file" accept="image/*" multiple onchange="handlePlayerBoardUpload(${i}, event)"
+          class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-800 file:text-white hover:file:bg-emerald-900" />
         ${shots.length > 0 ? `
           <div class="flex gap-2 overflow-x-auto pt-0.5">
             ${shots.map((src, sIdx) => `
